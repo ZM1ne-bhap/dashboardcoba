@@ -1,0 +1,794 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Dashboard monitoring simulasi kondisi tanah melalui komunikasi LoRa SX1278.">
+  <title>SoilWatch | LoRa Monitoring</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root {
+      --bg: #0b1220;
+      --panel: #121d30;
+      --panel-2: #17243a;
+      --border: rgba(148, 163, 184, .16);
+      --text: #edf4ff;
+      --muted: #91a2bb;
+      --cyan: #45d5e8;
+      --green: #46d39a;
+      --orange: #ffb454;
+      --red: #ff6b76;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background:
+        radial-gradient(circle at 85% 0%, rgba(32, 111, 145, .18), transparent 28rem),
+        var(--bg);
+      color: var(--text);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      min-height: 100vh;
+    }
+
+    .container {
+      width: min(1180px, calc(100% - 36px));
+      margin: 0 auto;
+      padding: 34px 0 48px;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 18px;
+      margin-bottom: 28px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 13px;
+    }
+
+    .brand-mark {
+      width: 48px;
+      height: 48px;
+      display: grid;
+      place-items: center;
+      border-radius: 15px;
+      background: linear-gradient(135deg, #1c879b, #235d83);
+      font-size: 23px;
+      box-shadow: 0 10px 30px rgba(34, 211, 238, .15);
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(22px, 3vw, 30px);
+      letter-spacing: -.7px;
+    }
+
+    .subtitle {
+      margin: 5px 0 0;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .connection {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      padding: 10px 14px;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      background: rgba(18, 29, 48, .8);
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--orange);
+      box-shadow: 0 0 0 4px rgba(255, 180, 84, .10);
+    }
+
+    .dot.online {
+      background: var(--green);
+      box-shadow: 0 0 0 4px rgba(70, 211, 154, .10);
+    }
+
+    .dot.offline {
+      background: var(--red);
+      box-shadow: 0 0 0 4px rgba(255, 107, 118, .10);
+    }
+
+    .intro {
+      padding: 22px 24px;
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      background: linear-gradient(110deg, rgba(24, 55, 76, .78), rgba(18, 29, 48, .9));
+      margin-bottom: 22px;
+    }
+
+    .intro h2 {
+      margin: 0 0 7px;
+      font-size: 17px;
+    }
+
+    .intro p {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.65;
+      font-size: 13px;
+    }
+
+    .phase-panel {
+      padding: 20px;
+      margin-bottom: 18px;
+      border: 1px solid rgba(69, 213, 232, .24);
+      border-radius: 18px;
+      background: linear-gradient(110deg, rgba(18, 61, 78, .72), rgba(18, 29, 48, .92));
+    }
+
+    .phase-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    .phase-label {
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .phase-number {
+      font-size: 22px;
+      font-weight: 750;
+      margin-top: 3px;
+    }
+
+    .phase-name {
+      color: var(--cyan);
+      font-size: 14px;
+      margin-top: 4px;
+    }
+
+    .phase-timer {
+      color: var(--muted);
+      font-size: 12px;
+      text-align: right;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 9px;
+      border-radius: 99px;
+      overflow: hidden;
+      background: rgba(148, 163, 184, .15);
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, #45d5e8, #46d39a);
+      transition: width .2s linear;
+    }
+
+    .phase-caption {
+      margin-top: 9px;
+      color: var(--muted);
+      font-size: 11px;
+    }
+
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+
+    .card, .panel {
+      border: 1px solid var(--border);
+      background: rgba(18, 29, 48, .88);
+      border-radius: 18px;
+      box-shadow: 0 12px 35px rgba(0, 0, 0, .12);
+    }
+
+    .metric {
+      padding: 20px;
+      min-height: 150px;
+    }
+
+    .metric-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .metric-icon {
+      width: 34px;
+      height: 34px;
+      display: grid;
+      place-items: center;
+      border-radius: 11px;
+      background: var(--panel-2);
+      font-size: 17px;
+    }
+
+    .metric-value {
+      margin-top: 18px;
+      font-size: clamp(27px, 4vw, 36px);
+      font-weight: 750;
+      letter-spacing: -1px;
+    }
+
+    .metric-unit {
+      color: var(--muted);
+      font-size: 14px;
+      font-weight: 500;
+      margin-left: 4px;
+    }
+
+    .metric-note {
+      color: var(--muted);
+      font-size: 11px;
+      margin-top: 5px;
+    }
+
+    .details {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: 22px;
+    }
+
+    .detail {
+      padding: 15px 17px;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      background: rgba(18, 29, 48, .55);
+    }
+
+    .detail-label {
+      color: var(--muted);
+      font-size: 11px;
+      margin-bottom: 7px;
+    }
+
+    .detail-value {
+      font-size: 15px;
+      font-weight: 650;
+    }
+
+    .section-heading {
+      display: flex;
+      justify-content: space-between;
+      align-items: end;
+      gap: 12px;
+      margin: 28px 0 14px;
+    }
+
+    .section-heading h2 {
+      margin: 0;
+      font-size: 18px;
+    }
+
+    .section-heading p {
+      margin: 5px 0 0;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .charts {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+
+    .chart-card {
+      padding: 17px;
+      min-width: 0;
+    }
+
+    .chart-title {
+      margin: 0 0 15px;
+      font-size: 13px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .chart-wrap {
+      height: 210px;
+      position: relative;
+    }
+
+    .table-panel {
+      overflow: hidden;
+      margin-top: 16px;
+    }
+
+    .table-head {
+      padding: 18px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .table-head h2 {
+      margin: 0;
+      font-size: 16px;
+    }
+
+    button {
+      border: 1px solid rgba(69, 213, 232, .35);
+      background: rgba(69, 213, 232, .10);
+      color: var(--cyan);
+      border-radius: 10px;
+      padding: 9px 13px;
+      cursor: pointer;
+      font-weight: 650;
+    }
+
+    button:hover { background: rgba(69, 213, 232, .17); }
+
+    .table-scroll { overflow-x: auto; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 760px;
+      font-size: 12px;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 13px 18px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    th {
+      color: var(--muted);
+      font-weight: 600;
+      background: rgba(23, 36, 58, .55);
+    }
+
+    td { color: #dce8f8; }
+    tbody tr:last-child td { border-bottom: 0; }
+    .empty { text-align: center; color: var(--muted); padding: 25px; }
+
+    footer {
+      color: var(--muted);
+      font-size: 11px;
+      line-height: 1.6;
+      text-align: center;
+      margin-top: 28px;
+    }
+
+    @media (max-width: 850px) {
+      .metrics, .charts { grid-template-columns: 1fr; }
+      .details { grid-template-columns: 1fr 1fr; }
+      .chart-wrap { height: 230px; }
+    }
+
+    @media (max-width: 520px) {
+      .container { width: min(100% - 22px, 1180px); padding-top: 22px; }
+      .details { grid-template-columns: 1fr; }
+      .intro { padding: 18px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <header>
+      <div class="brand">
+        <div class="brand-mark">⌁</div>
+        <div>
+          <h1>SoilWatch</h1>
+          <p class="subtitle">LoRa SX1278 · Soil Condition Monitoring Prototype</p>
+        </div>
+      </div>
+      <div class="connection">
+        <span id="statusDot" class="dot"></span>
+        <span id="connectionText">Menunggu data...</span>
+      </div>
+    </header>
+
+    <section class="intro">
+      <h2>Dashboard Monitoring Kondisi Tanah</h2>
+      <p>
+        Data simulasi dikirim oleh ESP32 transmitter melalui LoRa SX1278 ke ESP32 receiver.
+        ESP32 receiver meneruskan paket yang diterima ke Firebase melalui WiFi.
+        Dashboard ini membaca data dari Firebase secara berkala.
+      </p>
+    </section>
+
+    <section class="phase-panel">
+      <div class="phase-top">
+        <div>
+          <div class="phase-label">FASE SIMULASI AKTIF</div>
+          <div class="phase-number" id="phaseNumber">Fase -- / 10</div>
+          <div class="phase-name" id="phaseName">Menunggu data dari ESP32 transmitter</div>
+        </div>
+        <div class="phase-timer" id="phaseTimer">Menunggu paket pertama...</div>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" id="phaseProgress"></div>
+      </div>
+      <div class="phase-caption">
+        Setiap fase berlangsung 15 detik. ESP32 transmitter mengirim paket setiap 5 detik.
+      </div>
+    </section>
+
+    <section class="metrics">
+      <article class="card metric">
+        <div class="metric-top">
+          <span>Kelembapan Tanah</span>
+          <span class="metric-icon">💧</span>
+        </div>
+        <div class="metric-value"><span id="humidityValue">--</span><span class="metric-unit">%</span></div>
+        <div class="metric-note">Data simulasi dari ESP32 transmitter</div>
+      </article>
+
+      <article class="card metric">
+        <div class="metric-top">
+          <span>Pergeseran Tanah</span>
+          <span class="metric-icon">↔</span>
+        </div>
+        <div class="metric-value"><span id="displacementValue">--</span><span class="metric-unit">mm</span></div>
+        <div class="metric-note">Data simulasi dari ESP32 transmitter</div>
+      </article>
+
+      <article class="card metric">
+        <div class="metric-top">
+          <span>Getaran Tanah</span>
+          <span class="metric-icon">〰</span>
+        </div>
+        <div class="metric-value"><span id="vibrationValue">--</span><span class="metric-unit">g</span></div>
+        <div class="metric-note">Data simulasi dari ESP32 transmitter</div>
+      </article>
+    </section>
+
+    <section class="details">
+      <div class="detail">
+        <div class="detail-label">Nomor Paket Terakhir</div>
+        <div class="detail-value" id="sequenceValue">--</div>
+      </div>
+      <div class="detail">
+        <div class="detail-label">Kualitas Sinyal LoRa (RSSI)</div>
+        <div class="detail-value" id="rssiValue">--</div>
+      </div>
+      <div class="detail">
+        <div class="detail-label">Signal-to-Noise Ratio (SNR)</div>
+        <div class="detail-value" id="snrValue">--</div>
+      </div>
+    </section>
+
+    <div class="section-heading">
+      <div>
+        <h2>Grafik Monitoring</h2>
+        <p>Menampilkan maksimal 30 paket terakhir yang tersimpan.</p>
+      </div>
+      <span class="subtitle" id="lastUpdate">Pembaruan terakhir: --</span>
+    </div>
+
+    <section class="charts">
+      <article class="card chart-card">
+        <h3 class="chart-title">Kelembapan (%)</h3>
+        <div class="chart-wrap"><canvas id="humidityChart"></canvas></div>
+      </article>
+      <article class="card chart-card">
+        <h3 class="chart-title">Pergeseran (mm)</h3>
+        <div class="chart-wrap"><canvas id="displacementChart"></canvas></div>
+      </article>
+      <article class="card chart-card">
+        <h3 class="chart-title">Getaran (g)</h3>
+        <div class="chart-wrap"><canvas id="vibrationChart"></canvas></div>
+      </article>
+    </section>
+
+    <section class="panel table-panel">
+      <div class="table-head">
+        <h2>Riwayat Data</h2>
+        <button id="refreshButton" type="button">Muat ulang</button>
+      </div>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Waktu diterima</th>
+              <th>Sequence</th>
+              <th>Fase</th>
+              <th>Kelembapan (%)</th>
+              <th>Pergeseran (mm)</th>
+              <th>Getaran (g)</th>
+              <th>RSSI (dBm)</th>
+              <th>SNR (dB)</th>
+            </tr>
+          </thead>
+          <tbody id="historyTable">
+            <tr><td colspan="8" class="empty">Belum ada data. Periksa koneksi ESP32 dan Firebase.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <footer>
+      Prototipe akademik dengan data simulasi. Nilai pada dashboard bukan hasil pengukuran sensor tanah.
+      <br>ESP32 1 → LoRa SX1278 → ESP32 2 → WiFi → Firebase → GitHub Pages.
+    </footer>
+  </main>
+
+  <script>
+    // GANTI dengan URL Firebase Realtime Database milik Anda.
+    // Jangan tambahkan slash "/" di bagian paling akhir.
+    const FIREBASE_DATABASE_URL =
+      "https://YOUR-PROJECT-default-rtdb.asia-southeast1.firebasedatabase.app";
+
+    const REFRESH_INTERVAL_MS = 3000;
+
+    let humidityChart;
+    let displacementChart;
+    let vibrationChart;
+
+    const PHASE_DURATION_MS = 15000;
+    let activePhaseStartedAt = null;
+
+    function setConnectionStatus(message, state) {
+      document.getElementById("connectionText").textContent = message;
+      const dot = document.getElementById("statusDot");
+      dot.className = "dot " + (state || "");
+    }
+
+    function makeChart(canvasId, label, color) {
+      const context = document.getElementById(canvasId).getContext("2d");
+      return new Chart(context, {
+        type: "line",
+        data: {
+          labels: [],
+          datasets: [{
+            label,
+            data: [],
+            borderColor: color,
+            backgroundColor: color + "22",
+            borderWidth: 2,
+            pointRadius: 2,
+            pointHoverRadius: 5,
+            fill: true,
+            tension: 0.3
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          animation: false,
+          plugins: {
+            legend: { display: false }
+          },
+          scales: {
+            x: {
+              ticks: { color: "#91a2bb", maxTicksLimit: 6, maxRotation: 0 },
+              grid: { color: "rgba(148,163,184,.08)" }
+            },
+            y: {
+              ticks: { color: "#91a2bb" },
+              grid: { color: "rgba(148,163,184,.08)" }
+            }
+          }
+        }
+      });
+    }
+
+    function initializeCharts() {
+      humidityChart = makeChart("humidityChart", "Kelembapan", "#45d5e8");
+      displacementChart = makeChart("displacementChart", "Pergeseran", "#ffb454");
+      vibrationChart = makeChart("vibrationChart", "Getaran", "#46d39a");
+    }
+
+    function formatTime(timestamp) {
+      if (typeof timestamp !== "number") return "--";
+      return new Date(timestamp).toLocaleString("id-ID");
+    }
+
+    function formatClock(timestamp, fallbackSequence) {
+      if (typeof timestamp === "number") {
+        return new Date(timestamp).toLocaleTimeString("id-ID");
+      }
+      return "#" + fallbackSequence;
+    }
+
+    function updatePhaseDisplay(data) {
+      const phase = Number(data.phase);
+      const phaseCount = Number(data.phase_count || 10);
+      const phaseName = data.phase_name || "Fase simulasi";
+
+      document.getElementById("phaseNumber").textContent =
+        `Fase ${phase} / ${phaseCount}`;
+      document.getElementById("phaseName").textContent = phaseName;
+
+      // received_at berasal dari timestamp server Firebase.
+      // phase_elapsed_ms berasal dari transmitter, sehingga dashboard
+      // dapat menghitung sisa waktu fase meskipun halaman baru dibuka.
+      if (typeof data.received_at === "number") {
+        activePhaseStartedAt =
+          data.received_at - Number(data.phase_elapsed_ms || 0);
+      }
+      updatePhaseTimer();
+    }
+
+    function updatePhaseTimer() {
+      const timer = document.getElementById("phaseTimer");
+      const progress = document.getElementById("phaseProgress");
+
+      if (activePhaseStartedAt === null) {
+        timer.textContent = "Menunggu paket pertama...";
+        progress.style.width = "0%";
+        return;
+      }
+
+      const elapsed = Math.max(0, Date.now() - activePhaseStartedAt);
+      const remaining = Math.max(0, PHASE_DURATION_MS - elapsed);
+      const progressPercent =
+        Math.min(100, (elapsed / PHASE_DURATION_MS) * 100);
+
+      progress.style.width = progressPercent + "%";
+
+      if (remaining > 0) {
+        timer.textContent =
+          `Berganti dalam ${(remaining / 1000).toFixed(1)} detik`;
+      } else {
+        timer.textContent = "Menunggu data fase berikutnya...";
+      }
+    }
+
+    function updateLatest(data) {
+      updatePhaseDisplay(data);
+
+      document.getElementById("humidityValue").textContent =
+        Number(data.humidity).toFixed(1);
+      document.getElementById("displacementValue").textContent =
+        Number(data.displacement_mm).toFixed(1);
+      document.getElementById("vibrationValue").textContent =
+        Number(data.vibration_g).toFixed(2);
+
+      document.getElementById("sequenceValue").textContent =
+        data.sequence ?? "--";
+      document.getElementById("rssiValue").textContent =
+        data.rssi_dbm !== undefined ? data.rssi_dbm + " dBm" : "--";
+      document.getElementById("snrValue").textContent =
+        data.snr_db !== undefined ? Number(data.snr_db).toFixed(2) + " dB" : "--";
+
+      document.getElementById("lastUpdate").textContent =
+        "Pembaruan terakhir: " + formatTime(data.received_at);
+
+      setConnectionStatus("Data diterima", "online");
+    }
+
+    function updateCharts(records) {
+      const labels = records.map(item =>
+        formatClock(item.received_at, item.sequence)
+      );
+
+      humidityChart.data.labels = labels;
+      humidityChart.data.datasets[0].data =
+        records.map(item => Number(item.humidity));
+      humidityChart.update();
+
+      displacementChart.data.labels = labels;
+      displacementChart.data.datasets[0].data =
+        records.map(item => Number(item.displacement_mm));
+      displacementChart.update();
+
+      vibrationChart.data.labels = labels;
+      vibrationChart.data.datasets[0].data =
+        records.map(item => Number(item.vibration_g));
+      vibrationChart.update();
+    }
+
+    function updateHistoryTable(records) {
+      const tbody = document.getElementById("historyTable");
+      tbody.replaceChildren();
+
+      if (!records.length) {
+        const row = document.createElement("tr");
+        const cell = document.createElement("td");
+        cell.colSpan = 8;
+        cell.className = "empty";
+        cell.textContent = "Belum ada riwayat data.";
+        row.appendChild(cell);
+        tbody.appendChild(row);
+        return;
+      }
+
+      records.slice().reverse().forEach(item => {
+        const row = document.createElement("tr");
+        const phaseLabel = item.phase
+          ? `Fase ${item.phase}/${item.phase_count || 10} - ${item.phase_name || ""}`
+          : "--";
+
+        const values = [
+          formatTime(item.received_at),
+          item.sequence ?? "--",
+          phaseLabel,
+          Number(item.humidity).toFixed(1),
+          Number(item.displacement_mm).toFixed(1),
+          Number(item.vibration_g).toFixed(2),
+          item.rssi_dbm ?? "--",
+          item.snr_db !== undefined ? Number(item.snr_db).toFixed(2) : "--"
+        ];
+
+        values.forEach(value => {
+          const cell = document.createElement("td");
+          cell.textContent = value;
+          row.appendChild(cell);
+        });
+
+        tbody.appendChild(row);
+      });
+    }
+
+    async function loadDashboard() {
+      try {
+        if (FIREBASE_DATABASE_URL.includes("YOUR-PROJECT")) {
+          setConnectionStatus("URL Firebase belum diatur", "offline");
+          return;
+        }
+
+        const base = FIREBASE_DATABASE_URL.replace(/\/+$/, "");
+        const [latestResponse, historyResponse] = await Promise.all([
+          fetch(base + "/sensorData/latest.json", { cache: "no-store" }),
+          fetch(base + "/sensorData/history.json", { cache: "no-store" })
+        ]);
+
+        if (!latestResponse.ok || !historyResponse.ok) {
+          throw new Error("Firebase HTTP " +
+            latestResponse.status + " / " + historyResponse.status);
+        }
+
+        const latest = await latestResponse.json();
+        const history = await historyResponse.json();
+
+        if (!latest) {
+          setConnectionStatus("Menunggu paket pertama", "");
+          return;
+        }
+
+        updateLatest(latest);
+
+        const records = Object.entries(history || {})
+          .map(([key, value]) => ({ _key: key, ...value }))
+          .sort((a, b) => a._key.localeCompare(b._key))
+          .slice(-30);
+
+        updateCharts(records);
+        updateHistoryTable(records);
+
+      } catch (error) {
+        console.error("Gagal mengambil data Firebase:", error);
+        setConnectionStatus("Gagal terhubung ke Firebase", "offline");
+      }
+    }
+
+    document.getElementById("refreshButton")
+      .addEventListener("click", loadDashboard);
+
+    initializeCharts();
+    loadDashboard();
+    setInterval(loadDashboard, REFRESH_INTERVAL_MS);
+    setInterval(updatePhaseTimer, 250);
+  </script>
+</body>
+</html>
