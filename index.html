@@ -75,6 +75,7 @@ button{font:inherit;cursor:pointer}
 
 .rows{margin-top:30px;border-top:1px solid var(--line)}
 .row{display:grid;grid-template-columns:minmax(220px,1fr) 2.2fr;gap:28px;align-items:center;padding:26px 0;border-bottom:1px solid var(--line)}
+.row.static-data{grid-template-columns:1fr}
 .row-label{color:var(--mute);font-size:14px}
 .row-value{margin-top:8px;font-family:var(--display);font-weight:700;font-size:clamp(44px,7vw,68px);letter-spacing:-.04em;line-height:1}
 .row-value small{margin-left:6px;font-family:var(--body);font-weight:500;font-size:18px;color:var(--sky);letter-spacing:0}
@@ -137,39 +138,27 @@ footer{margin-top:34px;text-align:center;font-size:12px;color:var(--mute)}
     </div>
   </header>
 
-  <section class="phase">
-    <div class="phase-head">
-      <div>
-        <div class="phase-num" id="phaseNum">Fase -- / 10</div>
-        <div class="phase-name" id="phaseName">Menunggu data dari ESP32</div>
-      </div>
-      <div class="phase-timer" id="phaseTimer">Menunggu paket pertama…</div>
-    </div>
-    <div class="track"><div class="fill" id="phaseFill"></div></div>
-    <p class="phase-note">Setiap fase berlangsung 15 detik. Transmitter mengirim paket setiap 5 detik.</p>
-  </section>
 
   <section class="rows">
-    <article class="row">
+    <article class="row static-data">
       <div>
         <div class="row-label">Kelembapan tanah</div>
-        <div class="row-value"><span id="humVal">--</span><small>%</small></div>
+        <div class="row-value"><span id="humVal">-</span></div>
       </div>
-      <div class="chart-wrap"><canvas id="humChart" aria-label="Grafik kelembapan tanah"></canvas></div>
     </article>
     <article class="row">
       <div>
         <div class="row-label">Pergeseran tanah</div>
         <div class="row-value"><span id="disVal">--</span><small>mm</small></div>
+        <p class="phase-note" id="calibrationNote">Nilai dalam mm akan tampil setelah kalibrasi 0 mm dan 100 mm.</p>
       </div>
       <div class="chart-wrap"><canvas id="disChart" aria-label="Grafik pergeseran tanah"></canvas></div>
     </article>
-    <article class="row">
+    <article class="row static-data">
       <div>
         <div class="row-label">Getaran tanah</div>
-        <div class="row-value"><span id="vibVal">--</span><small>g</small></div>
+        <div class="row-value"><span id="vibVal">-</span></div>
       </div>
-      <div class="chart-wrap"><canvas id="vibChart" aria-label="Grafik getaran tanah"></canvas></div>
     </article>
   </section>
 
@@ -185,16 +174,16 @@ footer{margin-top:34px;text-align:center;font-size:12px;color:var(--mute)}
     <div class="scroll">
       <table>
         <thead><tr>
-          <th>Waktu diterima</th><th>Paket</th><th>Fase</th><th>Kelembapan (%)</th>
-          <th>Pergeseran (mm)</th><th>Getaran (g)</th><th>RSSI (dBm)</th><th>SNR (dB)</th>
+          <th>Waktu diterima</th><th>Paket</th><th>Kelembapan</th>
+          <th>Pergeseran (mm)</th><th>Getaran</th><th>RSSI (dBm)</th><th>SNR (dB)</th>
         </tr></thead>
-        <tbody id="histBody"><tr><td colspan="8" class="empty">Belum ada data.</td></tr></tbody>
+        <tbody id="histBody"><tr><td colspan="7" class="empty">Belum ada data.</td></tr></tbody>
       </table>
     </div>
   </section>
 
   <footer>
-    Prototipe akademik dengan data simulasi.<br>
+    Pemantauan pergeseran tanah secara real-time menggunakan KTC-100.<br>
     ESP32 transmitter → LoRa SX1278 → ESP32 receiver → WiFi → Firebase → Website
   </footer>
 </main>
@@ -203,10 +192,10 @@ footer{margin-top:34px;text-align:center;font-size:12px;color:var(--mute)}
 // URL Firebase Realtime Database (tanpa slash di akhir)
 const FIREBASE_DATABASE_URL = "https://monitoring-tanah-cdbc9-default-rtdb.firebaseio.com";
 const REFRESH_INTERVAL_MS = 3000;
-const PHASE_DURATION_MS = 15000;
 
 const $ = id => document.getElementById(id);
-let charts = null, pollTimer = null, phaseTimerId = null, phaseStartedAt = null;
+let charts = null, pollTimer = null;
+let isLoadingData = false;
 
 /* ---------- Kontur tanah (latar gerbang) ---------- */
 (function drawContours(){
@@ -243,63 +232,76 @@ function startMonitoring(){
   if (!charts) initCharts();
   setStatus("Menghubungkan…", "");
   loadData();
+  clearInterval(pollTimer);
   pollTimer = setInterval(loadData, REFRESH_INTERVAL_MS);
-  phaseTimerId = setInterval(updatePhaseTimer, 250);
 }
 
 function stopMonitoring(){
-  clearInterval(pollTimer); clearInterval(phaseTimerId);
-  pollTimer = phaseTimerId = null; phaseStartedAt = null;
+  clearInterval(pollTimer);
+  pollTimer = null;
   $("dash").hidden = true;
   $("gate").classList.remove("leaving");
   $("hint").textContent = "Pemantauan dihentikan. Tekan Mulai untuk menampilkan data lagi.";
   $("startBtn").focus({preventScroll:true});
 }
 
-/* ---------- Grafik ---------- */
+/* ---------- Grafik displacement saja ---------- */
 function makeChart(id, color){
   return new Chart($(id).getContext("2d"), {
     type: "line",
-    data: { labels: [], datasets: [{ data: [], borderColor: color, backgroundColor: color + "26",
-      borderWidth: 2, pointRadius: 0, pointHoverRadius: 5, fill: true, tension: .35 }] },
+    data: { labels: [], datasets: [{ label: "Pergeseran tanah (mm)", data: [],
+      borderColor: color, backgroundColor: color + "26",
+      borderWidth: 2, pointRadius: 2, pointHoverRadius: 5, fill: true, tension: .25,
+      spanGaps: false }] },
     options: { responsive: true, maintainAspectRatio: false, animation: false,
       interaction: { mode: "index", intersect: false },
       plugins: { legend: { display: false } },
       scales: {
         x: { ticks: { color: "#8aa2c6", maxTicksLimit: 6, maxRotation: 0 }, grid: { display: false }, border: { color: "rgba(121,184,255,.16)" } },
-        y: { ticks: { color: "#8aa2c6", maxTicksLimit: 4 }, grid: { color: "rgba(121,184,255,.08)" }, border: { display: false } }
+        y: { title: { display: true, text: "mm", color: "#8aa2c6" },
+          ticks: { color: "#8aa2c6", maxTicksLimit: 4 },
+          grid: { color: "rgba(121,184,255,.08)" }, border: { display: false } }
       } }
   });
 }
 function initCharts(){
-  charts = { hum: makeChart("humChart", "#79b8ff"), dis: makeChart("disChart", "#2b6df6"), vib: makeChart("vibChart", "#a8d4ff") };
+  charts = { dis: makeChart("disChart", "#2b6df6") };
 }
 
-/* ---------- Util ---------- */
-function setStatus(text, state){ $("status").textContent = text; $("dot").className = "dot " + (state || ""); }
+/* ---------- Utilitas tampilan ---------- */
+function setStatus(text, state){
+  $("status").textContent = text;
+  $("dot").className = "dot " + (state || "");
+}
 const fmtTime = t => typeof t === "number" ? new Date(t).toLocaleString("id-ID") : "--";
-const fmtClock = (t, seq) => typeof t === "number" ? new Date(t).toLocaleTimeString("id-ID") : "#" + seq;
+const fmtClock = (t, seq) => typeof t === "number" ? new Date(t).toLocaleTimeString("id-ID") : "#" + (seq ?? "--");
 
-function updatePhase(d){
-  const phase = Number(d.phase), count = Number(d.phase_count || 10);
-  $("phaseNum").textContent = `Fase ${phase} / ${count}`;
-  $("phaseName").textContent = d.phase_name || "Fase simulasi";
-  if (typeof d.received_at === "number") phaseStartedAt = d.received_at - Number(d.phase_elapsed_ms || 0);
-  updatePhaseTimer();
+function validDisplacement(d){
+  return d &&
+    d.calibrated === true &&
+    d.displacement_mm !== null &&
+    d.displacement_mm !== undefined &&
+    Number.isFinite(Number(d.displacement_mm));
 }
-function updatePhaseTimer(){
-  if (phaseStartedAt === null){ $("phaseTimer").textContent = "Menunggu paket pertama…"; $("phaseFill").style.width = "0%"; return; }
-  const elapsed = Math.max(0, Date.now() - phaseStartedAt);
-  const remaining = Math.max(0, PHASE_DURATION_MS - elapsed);
-  $("phaseFill").style.width = Math.min(100, elapsed / PHASE_DURATION_MS * 100) + "%";
-  $("phaseTimer").textContent = remaining > 0 ? `Berganti dalam ${(remaining/1000).toFixed(1)} detik` : "Menunggu data fase berikutnya…";
+function formatDisplacement(d){
+  return validDisplacement(d) ? Number(d.displacement_mm).toFixed(2) : "--";
 }
 
 function updateLatest(d){
-  updatePhase(d);
-  $("humVal").textContent = Number(d.humidity).toFixed(1);
-  $("disVal").textContent = Number(d.displacement_mm).toFixed(1);
-  $("vibVal").textContent = Number(d.vibration_g).toFixed(2);
+  // Kelembapan dan getaran belum diukur: tampilkan tanda "-" saja.
+  $("humVal").textContent = "-";
+  $("vibVal").textContent = "-";
+
+  $("disVal").textContent = formatDisplacement(d);
+  if (validDisplacement(d)) {
+    $("calibrationNote").textContent = d.position_in_range === false
+      ? "Peringatan: hasil berada di luar rentang kalibrasi 0–100 mm."
+      : "Data pergeseran diterima secara real-time dari KTC-100.";
+  } else {
+    $("calibrationNote").textContent =
+      "ADC terbaca, tetapi nilai mm belum tersedia. Lakukan kalibrasi 0 mm dan 100 mm.";
+  }
+
   $("seqVal").textContent = d.sequence ?? "--";
   $("rssiVal").textContent = d.rssi_dbm !== undefined ? d.rssi_dbm + " dBm" : "--";
   $("snrVal").textContent = d.snr_db !== undefined ? Number(d.snr_db).toFixed(2) + " dB" : "--";
@@ -309,53 +311,85 @@ function updateLatest(d){
 
 function updateCharts(rec){
   const labels = rec.map(r => fmtClock(r.received_at, r.sequence));
-  [["hum","humidity"],["dis","displacement_mm"],["vib","vibration_g"]].forEach(([k, f]) => {
-    charts[k].data.labels = labels;
-    charts[k].data.datasets[0].data = rec.map(r => Number(r[f]));
-    charts[k].update();
-  });
+  charts.dis.data.labels = labels;
+  charts.dis.data.datasets[0].data = rec.map(r =>
+    validDisplacement(r) ? Number(r.displacement_mm) : null
+  );
+  charts.dis.update();
 }
 
 function updateTable(rec){
   const tb = $("histBody");
   tb.replaceChildren();
   if (!rec.length){
-    tb.innerHTML = '<tr><td colspan="8" class="empty">Belum ada riwayat data.</td></tr>';
+    tb.innerHTML = '<tr><td colspan="7" class="empty">Belum ada riwayat data.</td></tr>';
     return;
   }
+
   rec.slice().reverse().forEach(r => {
     const tr = document.createElement("tr");
-    const phase = r.phase ? `Fase ${r.phase}/${r.phase_count || 10} - ${r.phase_name || ""}` : "--";
-    [fmtTime(r.received_at), r.sequence ?? "--", phase, Number(r.humidity).toFixed(1),
-     Number(r.displacement_mm).toFixed(1), Number(r.vibration_g).toFixed(2),
-     r.rssi_dbm ?? "--", r.snr_db !== undefined ? Number(r.snr_db).toFixed(2) : "--"]
-    .forEach(v => { const td = document.createElement("td"); td.textContent = v; tr.appendChild(td); });
+    [
+      fmtTime(r.received_at),
+      r.sequence ?? "--",
+      "-",
+      formatDisplacement(r),
+      "-",
+      r.rssi_dbm ?? "--",
+      r.snr_db !== undefined ? Number(r.snr_db).toFixed(2) : "--"
+    ].forEach(v => {
+      const td = document.createElement("td");
+      td.textContent = v;
+      tr.appendChild(td);
+    });
     tb.appendChild(tr);
   });
 }
 
 /* ---------- Ambil data Firebase (hanya berjalan setelah Mulai) ---------- */
 async function loadData(){
+  if (isLoadingData) return;
+  isLoadingData = true;
+
   try {
     const base = FIREBASE_DATABASE_URL.replace(/\/+$/, "");
     const [a, b] = await Promise.all([
       fetch(base + "/sensorData/latest.json", { cache: "no-store" }),
       fetch(base + "/sensorData/history.json", { cache: "no-store" })
     ]);
-    if (!a.ok || !b.ok) throw new Error("Firebase HTTP " + a.status + " / " + b.status);
-    const latest = await a.json(), history = await b.json();
-    if (!pollTimer) return; // pengguna menekan Berhenti saat data masih dimuat
-    if (!latest){ setStatus("Menunggu paket pertama", ""); return; }
+
+    if (!a.ok || !b.ok) {
+      throw new Error("Firebase HTTP " + a.status + " / " + b.status);
+    }
+
+    const latest = await a.json();
+    const history = await b.json();
+
+    if (!pollTimer) return;
+    if (!latest || latest.sensor !== "KTC-100") {
+      setStatus("Menunggu paket KTC-100", "");
+      return;
+    }
+
     updateLatest(latest);
+
+    // Abaikan riwayat simulasi lama atau paket dari sensor lain.
     const rec = Object.entries(history || {})
-      .map(([key, v]) => ({ _key: key, ...v }))
-      .sort((x, y) => x._key.localeCompare(y._key))
+      .map(([key, value]) => ({ _key: key, ...value }))
+      .filter(record => record.sensor === "KTC-100")
+      .sort((x, y) => {
+        const tx = Number(x.received_at) || 0;
+        const ty = Number(y.received_at) || 0;
+        return tx - ty;
+      })
       .slice(-30);
+
     updateCharts(rec);
     updateTable(rec);
   } catch (err) {
     console.error("Gagal mengambil data Firebase:", err);
     setStatus("Gagal terhubung ke Firebase", "offline");
+  } finally {
+    isLoadingData = false;
   }
 }
 </script>
