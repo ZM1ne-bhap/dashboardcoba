@@ -184,7 +184,7 @@ footer{margin-top:34px;text-align:center;font-size:12px;color:var(--mute)}
 
   <section class="risk" id="riskCard" data-level="none" role="status" aria-live="polite">
     <div>
-      <div class="risk-label">Kondisi lereng</div>
+        <div class="risk-label" id="riskLabel">Indeks Risiko Longsor (LRI) · Prototipe</div>
       <div class="risk-status" id="riskStatus">Menunggu data</div>
     </div>
     <div>
@@ -192,7 +192,7 @@ footer{margin-top:34px;text-align:center;font-size:12px;color:var(--mute)}
       <p class="risk-basis" id="riskBasis"></p>
     </div>
     <div class="risk-side">
-      <div class="risk-score"><span id="riskScore">--</span><small>/ 100 (LRI)</small></div>
+      <div class="risk-score"><span id="riskScore">--</span><small id="riskScoreUnit">/ 100 (LRI)</small></div>
     </div>
   </section>
 
@@ -202,6 +202,7 @@ footer{margin-top:34px;text-align:center;font-size:12px;color:var(--mute)}
         <div class="row-label">Kelembapan tanah</div>
         <div class="row-value"><span id="humVal">-</span><small id="humUnit" hidden>%</small></div>
         <p class="row-tag" id="humTag" hidden></p>
+        <p class="phase-note" id="humNote">Menunggu data kelembapan dari sensor.</p>
       </div>
     </article>
     <article class="row">
@@ -234,7 +235,7 @@ footer{margin-top:34px;text-align:center;font-size:12px;color:var(--mute)}
     <div class="scroll">
       <table>
         <thead><tr>
-          <th>Waktu diterima</th><th>Paket</th><th>Kelembapan</th>
+          <th>Waktu diterima</th><th>Paket</th><th>Kelembapan (%)</th>
           <th>Pergeseran (mm)</th><th>Getaran</th><th>RSSI (dBm)</th><th>SNR (dB)</th>
         </tr></thead>
         <tbody id="histBody"><tr><td colspan="7" class="empty">Belum ada data.</td></tr></tbody>
@@ -243,8 +244,9 @@ footer{margin-top:34px;text-align:center;font-size:12px;color:var(--mute)}
   </section>
 
   <footer>
-    Pemantauan pergeseran tanah secara real-time menggunakan KTC-100.<br>
-    ESP32 transmitter → LoRa SX1278 → ESP32 receiver → WiFi → Firebase → Website
+    Pemantauan pergeseran dan kelembapan tanah secara real-time.<br>
+    ESP32 transmitter → LoRa SX1278 → ESP32 receiver → WiFi → Firebase → Website<br>
+    <span>Catatan: nilai kelembapan merupakan estimasi dari kalibrasi sensor. Uji kertas basah hanya menguji respons sensor, bukan pengukuran kadar air tanah yang tervalidasi.</span>
   </footer>
 </main>
 
@@ -254,8 +256,12 @@ const FIREBASE_DATABASE_URL = "https://monitoring-tanah-cdbc9-default-rtdb.fireb
 const REFRESH_INTERVAL_MS = 3000;
 
 // ---- Pengaturan klasifikasi risiko (LRI) ----
-// Nama field di Firebase untuk sensor yang belum terpasang. Samakan dengan yang dikirim ESP32.
-const FIELD = { moisture: "soil_moisture_pct", vibration: "vibration_events_per_hour" };
+// Transmitter saat ini mengirim soil_moisture_percent.
+// soil_moisture_pct tetap diterima sebagai alias untuk data Firebase versi lama.
+const FIELD = {
+  moisture: ["soil_moisture_percent", "soil_moisture_pct"],
+  vibration: ["vibration_events_per_hour"]
+};
 // Ambang [batas Normal/Waspada, batas Waspada/Bahaya, nilai yang dianggap skor 100]
 const AMBANG = { moisture: [60, 80, 100], displacement: [2, 5, 10], vibration: [5, 20, 40] };
 const BOBOT  = { moisture: 0.25, displacement: 0.40, vibration: 0.35 };
@@ -370,12 +376,26 @@ function formatDisplacement(d){
 }
 
 function updateLatest(d){
-  // Kelembapan dan getaran: tampil otomatis begitu field-nya dikirim; jika belum, tampil "-".
-  const hum = nilaiOpsional(d, FIELD.moisture), vib = nilaiOpsional(d, FIELD.vibration);
+  // Terima nama field terbaru dari transmitter dan alias dari data lama.
+  const hum = nilaiOpsional(d, FIELD.moisture);
+  const vib = nilaiOpsional(d, FIELD.vibration);
+  const soilAdc = nilaiOpsional(d, "soil_adc_raw");
+  const moistureCalibrated = d.moisture_calibrated === true;
+
   $("humVal").textContent = hum === null ? "-" : fmtNum(hum);
   $("humUnit").hidden = hum === null;
   $("vibVal").textContent = vib === null ? "-" : fmtNum(vib);
   $("vibUnit").hidden = vib === null;
+
+  if (hum === null && soilAdc !== null) {
+    $("humNote").textContent = "ADC sensor terbaca: " + fmtNum(soilAdc, 0) + ". Nilai persen belum tersedia; periksa kalibrasi SOIL_RAW_DRY dan SOIL_RAW_WET pada transmitter.";
+  } else if (hum === null) {
+    $("humNote").textContent = "Data kelembapan belum diterima dari Firebase.";
+  } else if (!moistureCalibrated) {
+    $("humNote").textContent = "Nilai persen diterima, tetapi transmitter menandai sensor belum terkalibrasi. Jangan gunakan untuk penilaian LRI.";
+  } else {
+    $("humNote").textContent = "ADC: " + (soilAdc === null ? "--" : fmtNum(soilAdc, 0)) + " · hasil kalibrasi dua titik.";
+  }
 
   $("disVal").textContent = formatDisplacement(d);
   if (validDisplacement(d)) {
@@ -384,7 +404,7 @@ function updateLatest(d){
       : "Data pergeseran KTC-100 diterima secara real-time (ditampilkan dalam mm bulat).";
   } else {
     $("calibrationNote").textContent =
-      "ADC terbaca, tetapi nilai mm belum tersedia. Lakukan kalibrasi 0 mm dan 100 mm.";
+      "ADC terbaca, tetapi nilai mm belum tersedia. Lakukan kalibrasi posisi 0 mm dan 100 mm.";
   }
 
   $("seqVal").textContent = d.sequence ?? "--";
@@ -432,10 +452,21 @@ function updateTable(rec){
 
 /* ---------- Klasifikasi risiko (LRI) ---------- */
 const fmtNum = (v, n = 1) => Number(v).toLocaleString("id-ID", { maximumFractionDigits: n });
-function nilaiOpsional(d, key){
-  if (!d || d[key] === null || d[key] === undefined || d[key] === "") return null;
-  const v = Number(d[key]);
-  return Number.isFinite(v) ? v : null;
+function nilaiOpsional(d, keyOrKeys){
+  if (!d) return null;
+  const keys = Array.isArray(keyOrKeys) ? keyOrKeys : [keyOrKeys];
+  for (const key of keys) {
+    const raw = d[key];
+    if (raw === null || raw === undefined || raw === "") continue;
+    const value = Number(raw);
+    if (Number.isFinite(value)) return value;
+  }
+  return null;
+}
+
+function kelembapanValidUntukLRI(d){
+  const hum = nilaiOpsional(d, FIELD.moisture);
+  return hum !== null && hum >= 0 && hum <= 100 && d.moisture_calibrated !== false;
 }
 
 // Skor 0-100, naik linear di dalam tiap rentang: 0-30 Normal, 30-70 Waspada, 70-100 Bahaya.
@@ -464,10 +495,10 @@ function hitungLaju(series){
 }
 
 const LEVELS = {
-  aman:    { nama: "AMAN",    pesan: "Kondisi lereng normal. Tidak ada tanda pergerakan tanah." },
-  waspada: { nama: "WASPADA", pesan: "Mulai ada perubahan pada tanah. Pantau perkembangan dan hindari beraktivitas lama di sekitar lereng." },
-  siaga:   { nama: "SIAGA",   pesan: "Kondisi lereng berisiko. Bersiap untuk evakuasi dan ikuti arahan petugas." },
-  bahaya:  { nama: "BAHAYA",  pesan: "Longsor mungkin segera terjadi. Segera evakuasi ke tempat aman." }
+  aman:    { nama: "AMAN",    pesan: "Skor parameter berada pada rentang rendah. Tetap pantau tren sensor dan kondisi lapangan." },
+  waspada: { nama: "WASPADA", pesan: "Ada indikator yang perlu dipantau. Periksa tren sensor dan kondisi lapangan secara berkala." },
+  siaga:   { nama: "SIAGA",   pesan: "Indikator risiko meningkat. Lakukan pemeriksaan lapangan dan ikuti prosedur kesiapsiagaan." },
+  bahaya:  { nama: "BAHAYA",  pesan: "Skor indikator berada pada rentang tinggi. Terapkan prosedur peringatan sesuai SOP dan validasi kondisi lapangan." }
 };
 const NAMA_PARAM = { moisture: "kelembapan", displacement: "pergeseran", vibration: "getaran" };
 const LABEL_PARAM = {
@@ -480,23 +511,27 @@ function levelDariLRI(lri){
   return lri <= 30 ? "aman" : lri <= 60 ? "waspada" : lri <= 85 ? "siaga" : "bahaya";
 }
 
-// LRI = jumlah(bobot x skor) / jumlah(bobot) dari parameter yang datanya sudah masuk.
+// LRI prototipe: bobot dinormalisasi hanya untuk parameter valid yang tersedia.
+// Minimal dua parameter harus valid sebelum menampilkan skor gabungan.
 function hitungRisiko(latest, series){
   const komp = [];
   const laju = validDisplacement(latest) ? hitungLaju(series) : null;
   if (laju !== null) komp.push({ key: "displacement", nilai: laju });
+
   const hum = nilaiOpsional(latest, FIELD.moisture);
-  if (hum !== null) komp.push({ key: "moisture", nilai: hum });
+  if (kelembapanValidUntukLRI(latest)) komp.push({ key: "moisture", nilai: hum });
+
   const vib = nilaiOpsional(latest, FIELD.vibration);
-  if (vib !== null) komp.push({ key: "vibration", nilai: vib });
+  if (vib !== null && vib >= 0) komp.push({ key: "vibration", nilai: vib });
+
   komp.forEach(k => { k.skor = skorParameter(k.nilai, AMBANG[k.key]); });
-  if (!komp.length) return null;
+  if (!komp.length) return { insufficient: true, komp, laju };
 
   const totalBobot = komp.reduce((s, k) => s + BOBOT[k.key], 0);
   const lri = komp.reduce((s, k) => s + BOBOT[k.key] * k.skor, 0) / totalBobot;
   let level = levelDariLRI(lri);
   if (ATURAN_MINIMAL_SIAGA && (level === "aman" || level === "waspada") && komp.some(k => k.skor >= 70)) level = "siaga";
-  return { lri, level, komp };
+  return { insufficient: false, provisional: komp.length < 3, lri, level, komp, laju };
 }
 
 function setTag(id, k){
@@ -520,28 +555,57 @@ function renderRisk(latest, series){
   const s = series.slice();
   if (!s.some(r => r.received_at === latest.received_at)) s.push(latest);
   const h = hitungRisiko(latest, s);
+  const by = key => h.komp.find(k => k.key === key);
+  const names = h.komp.map(k => NAMA_PARAM[k.key]);
+  const waiting = [];
+  if (!kelembapanValidUntukLRI(latest)) waiting.push("kelembapan terkalibrasi");
+  if (h.laju === null) waiting.push("laju pergeseran (perlu timestamp valid dan rentang minimal 10 detik)");
+  if (nilaiOpsional(latest, FIELD.vibration) === null) waiting.push("sensor getaran");
 
-  if (!h){
+  if (h.insufficient){
     card.dataset.level = "none";
-    $("riskStatus").textContent = "Menghitung…";
-    $("riskMsg").textContent = validDisplacement(latest)
-      ? "Data pergeseran sudah masuk. Status muncul setelah beberapa paket terkumpul untuk menghitung lajunya."
-      : "Data sensor diterima, tetapi belum bisa dinilai. Selesaikan kalibrasi sensor terlebih dahulu.";
-    $("riskBasis").textContent = "";
+    $("riskLabel").textContent = "Indeks Risiko Longsor (LRI) · Menunggu data";
+    $("riskStatus").textContent = "Data belum cukup";
     $("riskScore").textContent = "--";
-    setTag("disTag", null); setTag("humTag", null); setTag("vibTag", null);
+    $("riskScoreUnit").textContent = "/ 100 (LRI)";
+    $("riskMsg").textContent = "Belum ada parameter risiko yang valid untuk dihitung. Periksa kalibrasi sensor dan timestamp data.";
+    $("riskBasis").textContent = "Menunggu: " + waiting.join("; ") + ".";
+    setTag("disTag", null);
+    setTag("humTag", null);
+    setTag("vibTag", null);
     return;
   }
 
-  const L = LEVELS[h.level];
-  card.dataset.level = h.level;
-  $("riskStatus").textContent = L.nama;
-  $("riskMsg").textContent = L.pesan;
   $("riskScore").textContent = fmtNum(h.lri);
-  $("riskBasis").textContent = "Dihitung dari " + h.komp.length + " dari 3 sensor: " +
-    h.komp.map(k => NAMA_PARAM[k.key]).join(", ") + ".";
-  const by = key => h.komp.find(k => k.key === key);
-  setTag("disTag", by("displacement")); setTag("humTag", by("moisture")); setTag("vibTag", by("vibration"));
+  if (h.komp.length === 1){
+    // Tampilkan skor parameter agar data tetap terlihat, tetapi jangan menyebutnya LRI lengkap.
+    card.dataset.level = "none";
+    $("riskLabel").textContent = "Skor parameter · belum menjadi LRI lengkap";
+    $("riskStatus").textContent = "PARSIAL";
+    $("riskScoreUnit").textContent = "/ 100 (parameter)";
+    $("riskMsg").textContent = "Skor ini hanya berasal dari " + names[0] + ". Diperlukan parameter tambahan sebelum hasil dapat dibaca sebagai LRI gabungan.";
+    $("riskBasis").textContent = "Parameter valid: " + names.join(", ") + ". Menunggu: " + waiting.join("; ") + ".";
+  } else {
+    const L = LEVELS[h.level];
+    card.dataset.level = h.level;
+    $("riskLabel").textContent = h.komp.length < 3
+      ? "Indeks Risiko Longsor (LRI) · Sementara"
+      : "Indeks Risiko Longsor (LRI) · Prototipe";
+    $("riskStatus").textContent = L.nama;
+    $("riskScoreUnit").textContent = "/ 100 (LRI)";
+    $("riskMsg").textContent = h.komp.length < 3
+      ? L.pesan + " Klasifikasi ini sementara karena belum semua parameter tersedia."
+      : L.pesan;
+    const missing = ["moisture", "displacement", "vibration"]
+      .filter(key => !by(key)).map(key => NAMA_PARAM[key]);
+    $("riskBasis").textContent = "Dihitung dari " + h.komp.length + "/3 parameter (" + names.join(", ") + "). " +
+      (missing.length ? "Belum tersedia: " + missing.join(", ") + ". " : "") +
+      "Bobot dinormalisasi pada parameter yang tersedia; hasil masih perlu validasi lapangan.";
+  }
+
+  setTag("disTag", by("displacement"));
+  setTag("humTag", by("moisture"));
+  setTag("vibTag", by("vibration"));
 }
 
 /* ---------- Ambil data Firebase (hanya berjalan setelah Mulai) ---------- */
