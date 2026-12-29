@@ -66,7 +66,7 @@ button{font:inherit;cursor:pointer}
 @keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 
 /* ---------- Dashboard ---------- */
-.dash{width:min(1120px,calc(100% - 40px));margin:0 auto;padding:28px 0 56px;animation:rise .7s ease both}
+.dash{width:min(1120px,calc(100% - 40px));margin:0 auto;padding:28px 0 56px;animation:appear .7s ease both}
 .top{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;
   padding-bottom:22px;border-bottom:1px solid var(--line)}
 .brand h1{margin:0;font-family:var(--display);font-weight:800;font-size:28px;letter-spacing:-.03em}
@@ -117,11 +117,9 @@ tbody tr:first-child td{color:#fff}
 footer{margin-top:34px;text-align:center;font-size:12px;color:var(--mute)}
 
 /* ---------- Status lereng (klasifikasi risiko) ---------- */
-.risk{--lv:var(--mute);margin-top:26px;display:grid;grid-template-columns:auto 1fr auto;gap:8px 24px;align-items:center;
+.risk{margin-top:26px;display:grid;grid-template-columns:auto 1fr auto;gap:8px 24px;align-items:center;
   padding:22px 26px;border:1px solid var(--lv);border-left-width:6px;border-radius:16px;
   background:linear-gradient(90deg,color-mix(in srgb,var(--lv) 16%,transparent),rgba(10,33,73,.35) 70%)}
-.risk[data-level="aman"]{--lv:#34d399} .risk[data-level="waspada"]{--lv:#facc15}
-.risk[data-level="siaga"]{--lv:#fb923c} .risk[data-level="bahaya"]{--lv:#ff4d5e}
 .risk-label{font-size:12px;color:var(--mute);letter-spacing:.06em;text-transform:uppercase}
 .risk-status{font-family:var(--display);font-weight:800;font-size:clamp(34px,6vw,56px);letter-spacing:-.03em;line-height:1.05;color:var(--lv)}
 .risk-msg{margin:0;font-size:clamp(15px,2vw,18px);color:var(--ice);max-width:46ch}
@@ -131,11 +129,6 @@ footer{margin-top:34px;text-align:center;font-size:12px;color:var(--mute)}
 .risk-basis{margin:2px 0 0;font-size:12px;color:var(--mute)}
 .risk[data-level="bahaya"]{animation:alarm 1.4s ease-in-out infinite}
 @keyframes alarm{50%{box-shadow:0 0 0 6px rgba(255,77,94,.18)}}
-.row-tag{margin:10px 0 0;font-size:13px;color:var(--mute)}
-.row-tag b{font-weight:600}
-.row-tag[data-level="aman"] b{color:#34d399} .row-tag[data-level="waspada"] b{color:#facc15}
-.row-tag[data-level="bahaya"] b{color:#ff4d5e}
-
 @media(max-width:760px){
   .risk{grid-template-columns:1fr}
   .risk-side{text-align:left}
@@ -144,6 +137,73 @@ footer{margin-top:34px;text-align:center;font-size:12px;color:var(--mute)}
   .link{grid-template-columns:1fr}
   .link div+div{border-left:0;border-top:1px solid var(--line)}
   .gate{align-items:flex-end;padding-bottom:12vh}
+}
+/* ---------- Menu navigasi ---------- */
+.menu{position:sticky;top:0;z-index:5;display:flex;gap:4px;padding:10px 0;border-bottom:1px solid var(--line);
+  background:rgba(3,7,15,.92);
+  box-shadow:0 0 0 100vmax rgba(3,7,15,.92);clip-path:inset(0 -100vmax)}
+.menu button{position:relative;flex:1;display:flex;align-items:center;justify-content:center;gap:9px;padding:11px 10px;border:0;border-radius:10px;
+  background:transparent;color:var(--mute);font-size:14px;font-weight:500;white-space:nowrap;transition:background .15s,color .15s}
+.menu button:hover{color:var(--ice);background:rgba(121,184,255,.08)}
+.menu button[aria-current="page"]{color:#fff;background:rgba(43,109,246,.28)}
+.menu svg,.input svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+/* ---------- Halaman tiap menu ---------- */
+.view{animation:appear .3s ease both}
+@keyframes appear{from{opacity:0}to{opacity:1}}
+.view-title{margin:28px 0 0;font-family:var(--display);font-weight:700;font-size:clamp(22px,3.4vw,30px);letter-spacing:-.02em;line-height:1.2}
+.sub-title{margin:36px 0 12px;font-family:var(--display);font-size:18px;font-weight:700}
+
+/* Warna status dipakai bersama oleh kartu klasifikasi, tangga status, dan bilah status */
+.risk,.levels,.strip{--lv:var(--mute)}
+[data-level="aman"]{--lv:#34d399} [data-level="waspada"]{--lv:#facc15}
+[data-level="siaga"]{--lv:#fb923c} [data-level="bahaya"]{--lv:#ff4d5e}
+
+.strip{display:flex;align-items:center;gap:10px;width:100%;margin-top:16px;padding:11px 16px;border:1px solid var(--lv);border-radius:12px;
+  background:color-mix(in srgb,var(--lv) 10%,transparent);color:var(--ice);font-size:14px;text-align:left}
+.strip:hover{background:color-mix(in srgb,var(--lv) 18%,transparent)}
+.strip i{width:10px;height:10px;border-radius:50%;background:var(--lv);flex:none}
+.strip b{font-weight:600;color:#fff}
+.strip span:last-child{margin-left:auto;color:var(--mute);white-space:nowrap}
+.strip[data-level="bahaya"]{animation:alarm 1.4s ease-in-out infinite}
+
+.levels{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:14px 0 0;padding:0;list-style:none}
+.levels li{padding-top:9px;border-top:5px solid var(--line);color:var(--mute);font-size:13px}
+.levels li.on{border-top-color:var(--lv);color:#fff;font-weight:600}
+
+.inputs{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.input{display:block;padding:18px 20px;border:1px solid var(--line);border-radius:14px;background:rgba(10,33,73,.35);color:var(--ice);text-align:left;
+  transition:border-color .15s,background .15s}
+.input:hover{border-color:var(--sky);background:rgba(10,33,73,.6)}
+.input-name{display:flex;align-items:center;gap:9px;color:var(--mute);font-size:14px}
+.input-value{display:block;margin-top:12px;font-family:var(--display);font-weight:700;font-size:34px;letter-spacing:-.03em;line-height:1.1}
+.input-value small{margin-left:5px;font-family:var(--body);font-weight:500;font-size:15px;color:var(--sky);letter-spacing:0}
+.input-used{display:block;margin-top:8px;font-size:13px;color:var(--mute)}
+
+.more{margin-top:14px}
+.dot{flex:none}
+.risk[data-level="none"] .risk-status{font-size:clamp(24px,3vw,32px)}
+.chart-wrap.big{height:300px}
+.chart-empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;margin:0;padding:0 20px;
+  border:1px dashed var(--line);border-radius:12px;color:var(--mute);font-size:13px;text-align:center}
+.reading{padding:22px 0 24px}
+.hist table.narrow{min-width:620px}
+
+@media(max-width:760px){
+  .inputs{grid-template-columns:1fr}
+  .stats{grid-template-columns:1fr 1fr!important}
+  .stats div:nth-child(odd){border-left:0}
+  .stats div:nth-child(-n+2){border-top:0!important}
+  .stats div:nth-child(even){border-left:1px solid var(--line)!important}
+  .chart-wrap.big{height:230px}
+  /* Di HP, menu pindah ke bawah layar supaya mudah dijangkau jempol */
+  .menu{position:fixed;top:auto;bottom:0;left:0;right:0;gap:0;padding:6px 4px calc(6px + env(safe-area-inset-bottom));
+    border-bottom:0;border-top:1px solid var(--line);background:#03070f;box-shadow:none;clip-path:none}
+  .menu button{flex-direction:column;gap:4px;min-width:0;padding:7px 0;font-size:11px}
+  .menu .long{display:none}
+  .dash{padding-bottom:110px}
+  .top{position:relative}
+  .brand-logo{position:absolute;top:0;right:0}
 }
 @media(prefers-reduced-motion:reduce){
   *{animation-duration:.01ms!important;transition-duration:.01ms!important}
@@ -182,69 +242,169 @@ footer{margin-top:34px;text-align:center;font-size:12px;color:var(--mute)}
   </header>
 
 
-  <section class="risk" id="riskCard" data-level="none" role="status" aria-live="polite">
-    <div>
-        <div class="risk-label" id="riskLabel">Indeks Risiko Longsor (LRI) · Prototipe</div>
-      <div class="risk-status" id="riskStatus">Menunggu data</div>
-    </div>
-    <div>
-      <p class="risk-msg" id="riskMsg">Status lereng akan muncul otomatis setelah sensor mengirim data.</p>
-      <p class="risk-basis" id="riskBasis"></p>
-    </div>
-    <div class="risk-side">
-      <div class="risk-score"><span id="riskScore">--</span><small id="riskScoreUnit">/ 100 (LRI)</small></div>
-    </div>
-  </section>
+  <!-- MENU: tombol data-go membuka halaman dengan data-view yang sama -->
+  <nav class="menu" aria-label="Menu utama">
+    <button type="button" data-go="klasifikasi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20 10 7l4 7 2-3 5 9Z"/></svg>Klasifikasi</button>
+    <button type="button" data-go="semua"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg><span>Semua<span class="long"> sensor</span></span></button>
+    <button type="button" data-go="pergeseran"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18M7 8l-4 4 4 4M17 8l4 4-4 4"/></svg><span>Pergeseran<span class="long"> tanah</span></span></button>
+    <button type="button" data-go="getaran"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h4l2-6 4 13 4-10 2 3h4"/></svg><span>Getaran<span class="long"> tanah</span></span></button>
+    <button type="button" data-go="kelembapan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3s6.5 7 6.5 11.5a6.5 6.5 0 0 1-13 0C5.500 10 12 3 12 3Z"/></svg><span>Kelembapan<span class="long"> tanah</span></span></button>
+  </nav>
 
-  <section class="rows">
-    <article class="row static-data">
-      <div>
-        <div class="row-label">Kelembapan tanah</div>
-        <div class="row-value"><span id="humVal">-</span><small id="humUnit" hidden>%</small></div>
-        <p class="row-tag" id="humTag" hidden></p>
-        <p class="phase-note" id="humNote">Menunggu data kelembapan dari sensor.</p>
-      </div>
-    </article>
-    <article class="row">
-      <div>
-        <div class="row-label">Pergeseran tanah</div>
-        <div class="row-value"><span id="disVal">--</span><small>mm</small></div>
-        <p class="row-tag" id="disTag" hidden></p>
-        <p class="phase-note" id="calibrationNote">Nilai ditampilkan dalam mm bulat setelah kalibrasi posisi 0 mm dan 100 mm.</p>
-      </div>
-      <div class="chart-wrap"><canvas id="disChart" aria-label="Grafik pergeseran tanah"></canvas></div>
-    </article>
-    <article class="row static-data">
-      <div>
-        <div class="row-label">Getaran tanah</div>
-        <div class="row-value"><span id="vibVal">-</span><small id="vibUnit" hidden>mV RMS</small></div>
-        <p class="row-tag" id="vibTag" hidden></p>
-        <p class="phase-note" id="vibNote">Menunggu data getaran dari geophone.</p>
-      </div>
-    </article>
-  </section>
+  <!-- Status lereng tetap terlihat saat membuka menu sensor -->
+  <button class="strip" id="strip" type="button" data-go="klasifikasi" data-level="none" hidden>
+    <i></i><span>Status lereng: <b id="stripStatus">Menunggu data</b></span><span id="stripScore">LRI --</span>
+  </button>
 
-  <section class="link">
-    <div><span>Nomor paket terakhir</span><b id="seqVal">--</b></div>
-    <div><span>Kekuatan sinyal LoRa (RSSI)</span><b id="rssiVal">--</b></div>
-    <div><span>Kualitas sinyal (SNR)</span><b id="snrVal">--</b></div>
-    <div><span>Backup Micro SD</span><b id="sdVal">--</b></div>
-  </section>
   <p class="updated" id="updated">Pembaruan terakhir: --</p>
 
-  <section class="hist">
-    <h2>Riwayat data</h2>
-    <div class="scroll">
-      <table>
-        <thead><tr>
-          <th>Waktu diterima</th><th>Paket</th><th>Kelembapan (%)</th>
-          <th>Pergeseran (mm)</th><th>Getaran (mV RMS)</th><th>LRI</th><th>Status risiko</th>
-          <th>RSSI (dBm)</th><th>SNR (dB)</th>
-        </tr></thead>
-        <tbody id="histBody"><tr><td colspan="9" class="empty">Belum ada data.</td></tr></tbody>
-      </table>
+  <!-- ===== HALAMAN AWAL: hasil klasifikasi ===== -->
+  <section class="view" data-view="klasifikasi">
+    <h2 class="view-title">Hasil klasifikasi lereng</h2>
+    <div class="risk" id="riskCard" data-level="none" role="status" aria-live="polite">
+      <div>
+        <div class="risk-label" id="riskLabel">Indeks Risiko Longsor (LRI) · Prototipe</div>
+        <div class="risk-status" id="riskStatus">Menunggu data</div>
+      </div>
+      <div>
+        <p class="risk-msg" id="riskMsg">Status lereng akan muncul otomatis setelah sensor mengirim data.</p>
+        <p class="risk-basis" id="riskBasis"></p>
+      </div>
+      <div class="risk-side">
+        <div class="risk-score"><span id="riskScore">--</span><small id="riskScoreUnit">/ 100 (LRI)</small></div>
+      </div>
+    </div>
+    <ol class="levels" id="levels" data-level="none" aria-label="Urutan status risiko dari rendah ke tinggi">
+      <li data-step="AMAN">Aman</li><li data-step="WASPADA">Waspada</li><li data-step="SIAGA">Siaga</li><li data-step="BAHAYA">Bahaya</li>
+    </ol>
+
+    <h3 class="sub-title">Data sensor yang dinilai</h3>
+    <div class="inputs">
+      <button class="input" type="button" data-go="pergeseran">
+        <span class="input-name"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18M7 8l-4 4 4 4M17 8l4 4-4 4"/></svg>Pergeseran tanah</span>
+        <span class="input-value"><span data-out="disVal">--</span><small data-out="disUnit" hidden>mm</small></span>
+        <span class="input-used" data-out="disUsed">Menunggu data</span>
+      </button>
+      <button class="input" type="button" data-go="getaran">
+        <span class="input-name"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h4l2-6 4 13 4-10 2 3h4"/></svg>Getaran tanah</span>
+        <span class="input-value"><span data-out="vibVal">--</span><small data-out="vibUnit" hidden>mV RMS</small></span>
+        <span class="input-used" data-out="vibUsed">Menunggu data</span>
+      </button>
+      <button class="input" type="button" data-go="kelembapan">
+        <span class="input-name"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3s6.500 7 6.500 11.500a6.500 6.500 0 0 1-13 0C5.500 10 12 3 12 3Z"/></svg>Kelembapan tanah</span>
+        <span class="input-value"><span data-out="humVal">--</span><small data-out="humUnit" hidden>%</small></span>
+        <span class="input-used" data-out="humUsed">Menunggu data</span>
+      </button>
     </div>
   </section>
+
+  <!-- ===== MENU 1: hasil ketiga sensor ===== -->
+  <section class="view" data-view="semua" hidden>
+    <h2 class="view-title">Hasil semua sensor</h2>
+    <div class="rows">
+      <article class="row">
+        <div>
+          <div class="row-label">Pergeseran tanah</div>
+          <div class="row-value"><span data-out="disVal">--</span><small data-out="disUnit" hidden>mm</small></div>
+          <p class="phase-note" data-out="disNote">Menunggu data pergeseran dari sensor KTC-100.</p>
+          <button class="ghost more" type="button" data-go="pergeseran">Lihat detail</button>
+        </div>
+        <div class="chart-wrap"><canvas data-chart="dis" role="img" aria-label="Grafik pergeseran tanah"></canvas><p class="chart-empty" data-empty="dis">Belum ada nilai pergeseran tanah yang valid untuk digambar.</p></div>
+      </article>
+      <article class="row">
+        <div>
+          <div class="row-label">Getaran tanah</div>
+          <div class="row-value"><span data-out="vibVal">--</span><small data-out="vibUnit" hidden>mV RMS</small></div>
+          <p class="phase-note" data-out="vibNote">Menunggu data getaran dari geophone.</p>
+          <button class="ghost more" type="button" data-go="getaran">Lihat detail</button>
+        </div>
+        <div class="chart-wrap"><canvas data-chart="vib" role="img" aria-label="Grafik getaran tanah"></canvas><p class="chart-empty" data-empty="vib">Belum ada nilai getaran tanah yang valid untuk digambar.</p></div>
+      </article>
+      <article class="row">
+        <div>
+          <div class="row-label">Kelembapan tanah</div>
+          <div class="row-value"><span data-out="humVal">--</span><small data-out="humUnit" hidden>%</small></div>
+          <p class="phase-note" data-out="humNote">Menunggu data kelembapan dari sensor.</p>
+          <button class="ghost more" type="button" data-go="kelembapan">Lihat detail</button>
+        </div>
+        <div class="chart-wrap"><canvas data-chart="hum" role="img" aria-label="Grafik kelembapan tanah"></canvas><p class="chart-empty" data-empty="hum">Belum ada nilai kelembapan tanah yang valid untuk digambar.</p></div>
+      </article>
+    </div>
+
+    <h3 class="sub-title">Kondisi pengiriman data</h3>
+    <div class="link" style="margin-top:0">
+      <div><span>Nomor paket terakhir</span><b id="seqVal">--</b></div>
+      <div><span>Kekuatan sinyal LoRa (RSSI)</span><b id="rssiVal">--</b></div>
+      <div><span>Kualitas sinyal (SNR)</span><b id="snrVal">--</b></div>
+      <div><span>Backup Micro SD</span><b id="sdVal">--</b></div>
+    </div>
+
+    <div class="hist">
+      <h2>Riwayat data</h2>
+      <div class="scroll"><table data-table="semua"></table></div>
+    </div>
+  </section>
+
+  <!-- ===== MENU 2: pergeseran tanah ===== -->
+  <section class="view" data-view="pergeseran" hidden>
+    <h2 class="view-title">Pergeseran tanah</h2>
+    <div class="reading">
+      <div class="row-value" style="margin-top:0"><span data-out="disVal">--</span><small data-out="disUnit" hidden>mm</small></div>
+      <p class="phase-note" data-out="disNote">Menunggu data pergeseran dari sensor KTC-100.</p>
+    </div>
+    <div class="chart-wrap big"><canvas data-chart="dis" role="img" aria-label="Grafik pergeseran tanah"></canvas><p class="chart-empty" data-empty="dis">Belum ada nilai pergeseran tanah yang valid untuk digambar.</p></div>
+    <div class="link stats">
+      <div><span>Terendah</span><b data-out="disMin">--</b></div>
+      <div><span>Rata-rata</span><b data-out="disAvg">--</b></div>
+      <div><span>Tertinggi</span><b data-out="disMax">--</b></div>
+      <div><span>Data valid</span><b data-out="disCount">--</b></div>
+    </div>
+    <div class="hist">
+      <h2>Riwayat pergeseran tanah</h2>
+      <div class="scroll"><table class="narrow" data-table="dis"></table></div>
+    </div>
+  </section>
+
+  <!-- ===== MENU 3: getaran tanah ===== -->
+  <section class="view" data-view="getaran" hidden>
+    <h2 class="view-title">Getaran tanah</h2>
+    <div class="reading">
+      <div class="row-value" style="margin-top:0"><span data-out="vibVal">--</span><small data-out="vibUnit" hidden>mV RMS</small></div>
+      <p class="phase-note" data-out="vibNote">Menunggu data getaran dari geophone.</p>
+    </div>
+    <div class="chart-wrap big"><canvas data-chart="vib" role="img" aria-label="Grafik getaran tanah"></canvas><p class="chart-empty" data-empty="vib">Belum ada nilai getaran tanah yang valid untuk digambar.</p></div>
+    <div class="link stats">
+      <div><span>Terendah</span><b data-out="vibMin">--</b></div>
+      <div><span>Rata-rata</span><b data-out="vibAvg">--</b></div>
+      <div><span>Tertinggi</span><b data-out="vibMax">--</b></div>
+      <div><span>Data valid</span><b data-out="vibCount">--</b></div>
+    </div>
+    <div class="hist">
+      <h2>Riwayat getaran tanah</h2>
+      <div class="scroll"><table class="narrow" data-table="vib"></table></div>
+    </div>
+  </section>
+
+  <!-- ===== MENU 4: kelembapan tanah ===== -->
+  <section class="view" data-view="kelembapan" hidden>
+    <h2 class="view-title">Kelembapan tanah</h2>
+    <div class="reading">
+      <div class="row-value" style="margin-top:0"><span data-out="humVal">--</span><small data-out="humUnit" hidden>%</small></div>
+      <p class="phase-note" data-out="humNote">Menunggu data kelembapan dari sensor.</p>
+    </div>
+    <div class="chart-wrap big"><canvas data-chart="hum" role="img" aria-label="Grafik kelembapan tanah"></canvas><p class="chart-empty" data-empty="hum">Belum ada nilai kelembapan tanah yang valid untuk digambar.</p></div>
+    <div class="link stats">
+      <div><span>Terendah</span><b data-out="humMin">--</b></div>
+      <div><span>Rata-rata</span><b data-out="humAvg">--</b></div>
+      <div><span>Tertinggi</span><b data-out="humMax">--</b></div>
+      <div><span>Data valid</span><b data-out="humCount">--</b></div>
+    </div>
+    <div class="hist">
+      <h2>Riwayat kelembapan tanah</h2>
+      <div class="scroll"><table class="narrow" data-table="hum"></table></div>
+    </div>
+  </section>
+
 
   <footer>
     Pemantauan pergeseran dan kelembapan tanah secara real-time.<br>
@@ -301,7 +461,7 @@ $("stopBtn").addEventListener("click", stopMonitoring);
 function startMonitoring(){
   $("gate").classList.add("leaving");
   $("dash").hidden = false;
-  window.scrollTo(0, 0);
+  showView("klasifikasi");
   if (!charts) initCharts();
   setStatus("Menghubungkan ke Firebase…", "");
   loadData();
@@ -318,25 +478,57 @@ function stopMonitoring(){
   $("startBtn").focus({preventScroll:true});
 }
 
-/* ---------- Grafik displacement ---------- */
-function makeChart(id, color){
-  return new Chart($(id).getContext("2d"), {
+/* ---------- Menu: pindah halaman ---------- */
+const VIEWS = ["klasifikasi", "semua", "pergeseran", "getaran", "kelembapan"];
+
+function showView(name, saveHistory = true){
+  if (!VIEWS.includes(name)) name = "klasifikasi";
+  document.querySelectorAll("[data-view]").forEach(v => { v.hidden = v.dataset.view !== name; });
+  document.querySelectorAll(".menu [data-go]").forEach(b => {
+    if (b.dataset.go === name) b.setAttribute("aria-current", "page");
+    else b.removeAttribute("aria-current");
+  });
+  $("strip").hidden = name === "klasifikasi";
+  // Alamat #menu membuat tombol Kembali pada browser/HP berfungsi.
+  if (saveHistory && location.hash !== "#" + name){
+    try { history.pushState(null, "", "#" + name); } catch (err) { /* pratinjau tanpa akses history */ }
+  }
+  window.scrollTo(0, 0);
+  // Grafik yang tadinya tersembunyi perlu menyesuaikan ukurannya.
+  if (charts) charts.forEach(c => { if (c.canvas.offsetParent) c.resize(); });
+}
+document.addEventListener("click", e => {
+  const target = e.target.closest("[data-go]");
+  if (target) showView(target.dataset.go);
+});
+window.addEventListener("popstate", () => showView(location.hash.slice(1), false));
+
+/* ---------- Grafik sensor ---------- */
+function makeChart(canvas, key){
+  const s = SENSORS[key], color = "#2b6df6";
+  const chart = new Chart(canvas.getContext("2d"), {
     type: "line",
-    data: { labels: [], datasets: [{ label: "Pergeseran tanah (mm)", data: [],
+    data: { labels: [], datasets: [{ label: s.name + " (" + s.unit + ")", data: [],
       borderColor: color, backgroundColor: color + "26", borderWidth: 2,
       pointRadius: 2, pointHoverRadius: 5, fill: true, tension: .25, spanGaps: false }] },
     options: { responsive: true, maintainAspectRatio: false, animation: false,
       interaction: { mode: "index", intersect: false },
-      plugins: { legend: { display: false } },
+      plugins: { legend: { display: false }, tooltip: { displayColors: false } },
       scales: {
-        x: { ticks: { color: "#8aa2c6", maxTicksLimit: 6, maxRotation: 0 }, grid: { display: false }, border: { color: "rgba(121,184,255,.16)" } },
-        y: { title: { display: true, text: "mm", color: "#8aa2c6" },
-          ticks: { color: "#8aa2c6", maxTicksLimit: 4 },
+        x: { ticks: { color: "#8aa2c6", maxTicksLimit: 6, maxRotation: 0, autoSkipPadding: 16 }, grid: { display: false }, border: { color: "rgba(121,184,255,.16)" } },
+        y: { beginAtZero: true, suggestedMax: s.axisMax, title: { display: true, text: s.unit, color: "#8aa2c6" },
+          ticks: { color: "#8aa2c6", maxTicksLimit: 5 },
           grid: { color: "rgba(121,184,255,.08)" }, border: { display: false } }
       } }
   });
+  chart.sensorKey = key;
+  return chart;
 }
-function initCharts(){ charts = { dis: makeChart("disChart", "#2b6df6") }; }
+function initCharts(){
+  // Bila Chart.js gagal dimuat (internet lambat), angka dan tabel tetap berjalan tanpa grafik.
+  if (typeof Chart === "undefined") return;
+  charts = [...document.querySelectorAll("canvas[data-chart]")].map(c => makeChart(c, c.dataset.chart));
+}
 
 /* ---------- Utilitas dan normalisasi format Firebase ---------- */
 function setStatus(text, state){
@@ -439,44 +631,54 @@ function validGeophone(d){
   return d?.geophone_valid === true && rms !== null && rms !== undefined &&
     Number.isFinite(Number(rms)) && Number(rms) >= 0;
 }
-function formatDisplacement(d){
-  return validDisplacement(d) ? String(Math.round(Number(d.displacement_mm))) : "--";
-}
 function displayRiskName(level){
   return ({AMAN:"AMAN", WASPADA:"WASPADA", SIAGA:"SIAGA", BAHAYA:"BAHAYA"})[level] || "DATA TIDAK VALID";
 }
 
+/* ---------- Definisi ketiga sensor (dipakai semua menu) ---------- */
+const SENSORS = {
+  dis: { name: "Pergeseran tanah", unit: "mm", valid: validDisplacement,
+    value: r => Number(r.displacement_mm), format: v => String(Math.round(v)),
+    used: d => d.ktc_valid === true },
+  vib: { name: "Getaran tanah", unit: "mV RMS", valid: validGeophone,
+    value: r => Number(r.geophone_vout_rms_mv), format: v => fmtNum(v, 2),
+    used: d => d.geophone_valid === true && d.geophone_risk_calibrated === true },
+  hum: { name: "Kelembapan tanah", unit: "%", axisMax: 100, valid: validMoisture,
+    value: r => Number(r.soil_moisture_percent), format: v => fmtNum(v),
+    used: d => d.soil_calibrated === true }
+};
+const readValue = (key, r) => SENSORS[key].valid(r) ? SENSORS[key].format(SENSORS[key].value(r)) : "--";
+const validLri = r => r.data_valid === true && r.lri !== null && Number.isFinite(Number(r.lri)) && Number(r.lri) >= 0;
+
+// Satu nilai bisa tampil di beberapa menu; out() mengisi semuanya sekaligus.
+function out(name, text){
+  document.querySelectorAll('[data-out="' + name + '"]').forEach(el => { el.textContent = text; });
+}
+
 /* ---------- Tampilan data terbaru dari Receiver ---------- */
 function updateLatest(d){
-  const hum = validMoisture(d) ? Number(d.soil_moisture_percent) : null;
-  const soilRaw = d.soil_raw;
-  const geoRms = validGeophone(d) ? Number(d.geophone_vout_rms_mv) : null;
-
-  $("humVal").textContent = hum === null ? "-" : fmtNum(hum);
-  $("humUnit").hidden = hum === null;
-  if (hum === null){
-    const rawText = soilRaw === null ? "ADC soil belum terbaca" : "ADC soil terbaca: " + fmtNum(soilRaw, 0);
-    $("humNote").textContent = rawText + ". Persentase belum tersedia karena SOIL_RAW_DRY dan SOIL_RAW_WET pada Transmitter belum dikalibrasi.";
-  } else {
-    $("humNote").textContent = "ADC: " + fmtNum(soilRaw, 0) + " · persentase hasil kalibrasi sensor.";
+  for (const key in SENSORS){
+    const ok = SENSORS[key].valid(d);
+    out(key + "Val", readValue(key, d));
+    document.querySelectorAll('[data-out="' + key + 'Unit"]').forEach(el => { el.hidden = !ok; });
+    out(key + "Used", SENSORS[key].used(d) ? "Dipakai dalam perhitungan LRI" : "Belum dipakai dalam perhitungan LRI");
   }
 
-  $("disVal").textContent = formatDisplacement(d);
-  if (validDisplacement(d)){
-    $("calibrationNote").textContent = "KTC-100 valid · raw ADC: " + (d.ktc_raw ?? "--") + " · posisi ditampilkan dalam mm bulat.";
-  } else {
-    $("calibrationNote").textContent = "KTC belum valid/di luar rentang kalibrasi. Raw ADC: " + (d.ktc_raw ?? "--") + ". Periksa wiring dan kalibrasi 0–100 mm.";
-  }
+  const soilText = d.soil_raw === null ? "ADC soil belum terbaca" : "ADC soil terbaca: " + fmtNum(d.soil_raw, 0);
+  out("humNote", validMoisture(d)
+    ? soilText + " · persentase hasil kalibrasi sensor."
+    : soilText + ". Persentase belum tersedia karena SOIL_RAW_DRY dan SOIL_RAW_WET pada Transmitter belum dikalibrasi.");
 
-  $("vibVal").textContent = geoRms === null ? "-" : fmtNum(geoRms, 2);
-  $("vibUnit").textContent = "mV RMS";
-  $("vibUnit").hidden = geoRms === null;
-  if (geoRms === null){
-    $("vibNote").textContent = "Data RMS geophone belum valid atau belum diterima.";
+  out("disNote", validDisplacement(d)
+    ? "KTC-100 valid · raw ADC: " + (d.ktc_raw ?? "--") + " · posisi ditampilkan dalam mm bulat."
+    : "KTC belum valid/di luar rentang kalibrasi. Raw ADC: " + (d.ktc_raw ?? "--") + ". Periksa wiring dan kalibrasi 0–100 mm.");
+
+  if (!validGeophone(d)){
+    out("vibNote", "Data RMS geophone belum valid atau belum diterima.");
   } else if (d.geophone_clipping === true){
-    $("vibNote").textContent = "Peringatan: sinyal geophone mengalami clipping. Nilai RMS belum dapat diandalkan; periksa penguatan INA333 dan rentang input ADS1115.";
+    out("vibNote", "Peringatan: sinyal geophone mengalami clipping. Nilai RMS belum dapat diandalkan; periksa penguatan INA333 dan rentang input ADS1115.");
   } else {
-    $("vibNote").textContent = "Amplitudo efektif (RMS) pada keluaran amplifier INA333; bukan kecepatan partikel tanah (mm/s).";
+    out("vibNote", "Amplitudo efektif (RMS) pada keluaran amplifier INA333; bukan kecepatan partikel tanah (mm/s).");
   }
 
   $("seqVal").textContent = d.sequence ?? "--";
@@ -485,8 +687,7 @@ function updateLatest(d){
   $("sdVal").textContent = d.sd_saved === true ? "Tersimpan" : d.sd_saved === false ? "Tidak tersimpan" : "--";
   $("updated").textContent = "Pembaruan terakhir: " + fmtTime(d.received_at);
 
-  const validPacket = d.data_valid === true && d.lri !== null && d.lri >= 0;
-  if (validPacket){
+  if (validLri(d)){
     setStatus(d.sd_saved === true ? "Data diterima · tersimpan di SD" : "Data diterima · backup SD tidak tersedia", "online");
   } else {
     setStatus("Paket diterima · LRI belum valid", "online");
@@ -494,43 +695,85 @@ function updateLatest(d){
 }
 
 function updateCharts(records){
-  if (!charts) return;
-  charts.dis.data.labels = records.map(r => fmtClock(r.received_at, r.sequence));
-  charts.dis.data.datasets[0].data = records.map(r => validDisplacement(r) ? Number(r.displacement_mm) : null);
-  charts.dis.update();
+  for (const key in SENSORS){
+    const s = SENSORS[key];
+    const hasData = records.some(s.valid);
+    document.querySelectorAll('[data-empty="' + key + '"]').forEach(el => { el.hidden = hasData; });
+    if (!charts) continue;
+    charts.filter(c => c.sensorKey === key).forEach(c => {
+      c.canvas.style.visibility = hasData ? "visible" : "hidden";
+      c.data.labels = records.map(r => fmtClock(r.received_at, r.sequence));
+      c.data.datasets[0].data = records.map(r => s.valid(r) ? s.value(r) : null);
+      c.update();
+    });
+  }
 }
 
-function updateTable(records){
-  const tb = $("histBody");
-  tb.replaceChildren();
-  if (!records.length){
-    tb.innerHTML = '<tr><td colspan="9" class="empty">Belum ada riwayat data.</td></tr>';
-    return;
+/* ---------- Ringkasan dan tabel riwayat tiap menu ---------- */
+function updateStats(records){
+  for (const key in SENSORS){
+    const s = SENSORS[key];
+    const values = records.filter(s.valid).map(s.value);
+    const show = v => s.format(v) + " " + s.unit;
+    out(key + "Min", values.length ? show(Math.min(...values)) : "--");
+    out(key + "Avg", values.length ? show(values.reduce((a, b) => a + b, 0) / values.length) : "--");
+    out(key + "Max", values.length ? show(Math.max(...values)) : "--");
+    out(key + "Count", values.length + " dari " + records.length);
   }
+}
 
-  records.slice().reverse().forEach(r => {
-    const tr = document.createElement("tr");
-    const riskText = r.data_valid === true && r.lri !== null && r.lri >= 0
-      ? displayRiskName(r.risk_level) : "DATA TIDAK VALID";
-    const values = [
-      fmtTime(r.received_at),
-      r.sequence ?? "--",
-      validMoisture(r) ? fmtNum(r.soil_moisture_percent) : "-",
-      formatDisplacement(r),
-      validGeophone(r) ? fmtNum(r.geophone_vout_rms_mv, 2) : "-",
-      r.data_valid === true && r.lri !== null && r.lri >= 0 ? fmtNum(r.lri, 1) : "--",
-      riskText,
-      r.rssi_dbm !== null ? r.rssi_dbm : "--",
-      r.snr_db !== null ? Number(r.snr_db).toFixed(2) : "--"
-    ];
-    values.forEach(v => {
-      const td = document.createElement("td");
-      td.textContent = v;
-      tr.appendChild(td);
-    });
-    tb.appendChild(tr);
+const COL_TIME = ["Waktu diterima", r => fmtTime(r.received_at)];
+const COL_SEQ = ["Paket", r => r.sequence ?? "--"];
+const yesNo = (v, yes, no) => v === true ? yes : v === false ? no : "--";
+const TABLES = {
+  semua: [COL_TIME, COL_SEQ,
+    ["Pergeseran (mm)", r => readValue("dis", r)],
+    ["Getaran (mV RMS)", r => readValue("vib", r)],
+    ["Kelembapan (%)", r => readValue("hum", r)],
+    ["LRI", r => validLri(r) ? fmtNum(r.lri, 1) : "--"],
+    ["Status risiko", r => validLri(r) ? displayRiskName(r.risk_level) : "DATA TIDAK VALID"],
+    ["RSSI (dBm)", r => r.rssi_dbm ?? "--"],
+    ["SNR (dB)", r => r.snr_db !== null ? Number(r.snr_db).toFixed(2) : "--"]],
+  dis: [COL_TIME, COL_SEQ,
+    ["Pergeseran (mm)", r => readValue("dis", r)],
+    ["Raw ADC", r => r.ktc_raw ?? "--"],
+    ["Status KTC-100", r => yesNo(r.ktc_valid, "Valid", "Belum valid")]],
+  vib: [COL_TIME, COL_SEQ,
+    ["Getaran (mV RMS)", r => readValue("vib", r)],
+    ["Puncak ke puncak (mV)", r => validGeophone(r) && r.geophone_vout_pp_mv != null ? fmtNum(r.geophone_vout_pp_mv, 2) : "--"],
+    ["Clipping", r => yesNo(r.geophone_clipping, "Ya", "Tidak")]],
+  hum: [COL_TIME, COL_SEQ,
+    ["Kelembapan (%)", r => readValue("hum", r)],
+    ["Raw ADC", r => r.soil_raw ?? "--"],
+    ["Status kalibrasi", r => yesNo(r.soil_calibrated, "Terkalibrasi", "Belum dikalibrasi")]]
+};
+
+function updateTables(records){
+  document.querySelectorAll("table[data-table]").forEach(table => {
+    const columns = TABLES[table.dataset.table];
+    const head = document.createElement("thead"), body = document.createElement("tbody");
+    const addRow = (parent, tag, cells) => {
+      const tr = document.createElement("tr");
+      cells.forEach(text => {
+        const cell = document.createElement(tag);
+        cell.textContent = text;
+        tr.appendChild(cell);
+      });
+      parent.appendChild(tr);
+      return tr;
+    };
+    addRow(head, "th", columns.map(c => c[0]));
+    if (records.length){
+      records.slice().reverse().forEach(r => addRow(body, "td", columns.map(c => c[1](r))));
+    } else {
+      const cell = addRow(body, "td", ["Belum ada riwayat data."]).firstChild;
+      cell.colSpan = columns.length;
+      cell.className = "empty";
+    }
+    table.replaceChildren(head, body);
   });
 }
+updateTables([]);
 
 /* ---------- Status risiko: mengikuti hasil perhitungan Transmitter ---------- */
 const RISK_MESSAGES = {
@@ -541,11 +784,18 @@ const RISK_MESSAGES = {
 };
 function renderRisk(d){
   const card = $("riskCard");
-  const lriValid = d.data_valid === true && d.lri !== null && Number.isFinite(Number(d.lri)) && Number(d.lri) >= 0;
+  const lriValid = validLri(d);
   const level = d.risk_level;
   const knownLevel = ["AMAN", "WASPADA", "SIAGA", "BAHAYA"].includes(level);
+  const shown = lriValid && knownLevel;
 
-  if (!lriValid || !knownLevel){
+  // Tangga status di halaman awal dan bilah status di menu sensor.
+  $("levels").dataset.level = $("strip").dataset.level = shown ? level.toLowerCase() : "none";
+  document.querySelectorAll("#levels li").forEach(li => li.classList.toggle("on", shown && li.dataset.step === level));
+  $("stripStatus").textContent = shown ? level : "DATA TIDAK VALID";
+  $("stripScore").textContent = "LRI " + (shown ? fmtNum(d.lri, 1) + " / 100" : "--");
+
+  if (!shown){
     card.dataset.level = "none";
     $("riskLabel").textContent = "Indeks Risiko Longsor (LRI) · menunggu parameter valid";
     $("riskStatus").textContent = "DATA TIDAK VALID";
@@ -615,7 +865,8 @@ async function loadData(){
     records.sort((a, b) => (a.received_at ?? 0) - (b.received_at ?? 0));
     const visibleRecords = records.slice(-30);
     updateCharts(visibleRecords);
-    updateTable(visibleRecords);
+    updateStats(visibleRecords);
+    updateTables(visibleRecords);
   } catch (err){
     console.error("Gagal mengambil data Firebase:", err);
     setStatus("Gagal terhubung ke Firebase", "offline");
