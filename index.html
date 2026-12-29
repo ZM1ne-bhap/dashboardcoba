@@ -25,48 +25,66 @@ body{margin:0;min-height:100vh;color:var(--ice);font-family:var(--body);line-hei
 button{font:inherit;cursor:pointer}
 :focus-visible{outline:2px solid var(--sky);outline-offset:3px}
 
-/* ---------- Gerbang: loading + tombol Mulai ---------- */
-.gate{position:fixed;inset:0;display:flex;align-items:flex-end;padding:0 clamp(24px,8vw,120px) clamp(28px,7vh,80px);
-  background:#000;overflow:hidden;
-  z-index:10;transition:opacity .7s ease,visibility .7s}
+/* ---------- Gerbang: elang "membuka mata", lalu cahayanya memindai lereng ---------- */
+@property --r{syntax:"<percentage>";inherits:true;initial-value:115%}
+.gate{position:fixed;inset:0;display:flex;align-items:center;padding:24px clamp(24px,8vw,150px);
+  background:linear-gradient(180deg,#0a1d42 0%,#061129 48%,var(--ink) 100%);overflow:hidden;
+  z-index:10;transition:opacity .7s ease .15s,visibility .7s .15s}
 .gate.leaving{opacity:0;visibility:hidden}
-#contours{position:absolute;inset:0;width:100%;height:100%}
-#contours path{fill:none;stroke:var(--sky);stroke-width:1.2;stroke-dasharray:1;stroke-dashoffset:1;
-  animation:draw 2.4s cubic-bezier(.5,0,.2,1) forwards}
+/* Semua gambar memakai satu bingkai, jadi titik mata (26.1% , 34.6%) selalu tepat di semua ukuran layar */
+.scene{--w:max(130vw,200vh);--ex:66vw;--ey:42vh;--r:115%;position:absolute;width:var(--w);aspect-ratio:1600/893;
+  left:calc(var(--ex) - .261*var(--w));top:calc(var(--ey) - .193*var(--w));
+  transform-origin:26.1% 34.6%;transition:transform .9s cubic-bezier(.3,0,.6,1);
+  animation:scan 2.1s cubic-bezier(.45,.05,.4,1) .7s backwards}
+.gate.leaving .scene{transform:scale(1.5)}
+.gate-inner{transition:opacity .2s}
+.gate.leaving .gate-inner{opacity:0}
+@keyframes scan{from{--r:0%}to{--r:115%}}
+.scene>*{position:absolute;pointer-events:none;user-select:none}
+.gate-logo{inset:0;width:100%;height:100%;
+  -webkit-mask:radial-gradient(circle at 26.1% 34.6%,#000 16%,rgba(0,0,0,.26) 62%),
+    radial-gradient(circle at 26.1% 34.6%,#000 calc(var(--r) - 5%),rgba(0,0,0,.13) var(--r));
+  -webkit-mask-composite:source-in;
+  mask:radial-gradient(circle at 26.1% 34.6%,#000 16%,rgba(0,0,0,.26) 62%),
+    radial-gradient(circle at 26.1% 34.6%,#000 calc(var(--r) - 5%),rgba(0,0,0,.13) var(--r));
+  mask-composite:intersect}
+.wave{inset:0;background:radial-gradient(circle at 26.1% 34.6%,transparent calc(var(--r) - 5%),rgba(121,184,255,.2) calc(var(--r) - 1%),transparent calc(var(--r) + 1.5%))}
+.eye{left:26.1%;top:34.6%;width:17%;aspect-ratio:1;translate:-50% -50%;border-radius:50%;mix-blend-mode:screen;
+  background:radial-gradient(circle,rgba(255,96,96,.95) 0%,rgba(255,45,62,.42) 16%,rgba(255,45,62,.13) 40%,transparent 68%);
+  transition:scale .35s ease,filter .35s ease;
+  animation:ignite .9s ease-out .15s backwards,watch 4.5s ease-in-out 3s infinite}
+@keyframes ignite{0%{opacity:0}35%{opacity:1}50%{opacity:.3}100%{opacity:1}}
+@keyframes watch{50%{opacity:.55}}
+.gate:has(.start:hover) .eye,.gate:has(.start:focus-visible) .eye{scale:1.45;filter:brightness(1.3)}
+#contours{inset:0;width:100%;height:100%;overflow:visible;
+  -webkit-mask:linear-gradient(transparent,#000 9%,#000 25%,transparent 56%),linear-gradient(90deg,transparent 9%,#000 20%);-webkit-mask-composite:source-in;
+  mask:linear-gradient(transparent,#000 9%,#000 25%,transparent 56%),linear-gradient(90deg,transparent 9%,#000 20%);mask-composite:intersect}
+#contours path{fill:none;stroke:var(--sky);stroke-width:1.1;stroke-dasharray:1;stroke-dashoffset:1;
+  animation:draw 2.2s cubic-bezier(.5,0,.2,1) forwards}
 @keyframes draw{to{stroke-dashoffset:0}}
-.gate-inner{position:relative;max-width:640px}
-.wordmark{margin:0;font-family:var(--display);font-weight:800;font-size:clamp(64px,15vw,168px);
-  letter-spacing:-.04em;line-height:.9;
-  background:linear-gradient(180deg,#fff 10%,var(--sky) 70%,var(--blue));-webkit-background-clip:text;background-clip:text;color:transparent}
-.fullname{margin:18px 0 0;font-size:clamp(15px,2.4vw,20px);color:var(--mute);letter-spacing:.01em}
-.load{margin-top:44px;width:min(360px,80%);height:3px;background:var(--line);border-radius:3px;overflow:hidden}
-.load-bar{height:100%;width:0;background:linear-gradient(90deg,var(--blue),var(--sky));transition:width 2.6s cubic-bezier(.4,0,.2,1)}
-.hint{margin:14px 0 0;font-size:13px;color:var(--mute);max-width:44ch}
-.start{margin-top:36px;padding:16px 44px;border:0;border-radius:999px;color:#fff;font-family:var(--display);
-  font-weight:700;font-size:17px;background:linear-gradient(135deg,var(--blue),#1747b8);
-  box-shadow:0 0 0 1px rgba(121,184,255,.4),0 12px 40px rgba(43,109,246,.45);animation:rise .6s ease both;
-  transition:transform .15s,box-shadow .15s}
-.start:hover{transform:translateY(-2px);box-shadow:0 0 0 1px rgba(121,184,255,.6),0 16px 50px rgba(43,109,246,.6)}
-.start:active{transform:translateY(0)}
+.gate::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(0deg,var(--ink) 0%,transparent 34%)}
+.gate-inner{position:relative;z-index:1;width:min(38vw,600px)}
+.wordmark{margin:0 0 0 -.05em;font-family:var(--display);font-weight:800;font-size:clamp(64px,10.6vw,184px);
+  letter-spacing:-.045em;line-height:.9;color:#f3f8ff}
+.fullname{margin:20px 0 0;font-size:clamp(16px,1.5vw,30px);font-weight:500;color:var(--ice)}
+.tagline{margin:8px 0 0;max-width:40ch;font-size:clamp(14px,1.2vw,22px);color:#a3b9da}
+/* Ruang tetap untuk loading/tombol supaya tulisan tidak melompat saat tombol muncul */
+.gate-action{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;height:58px;margin-top:34px}
+.load{width:min(300px,100%);height:3px;background:rgba(121,184,255,.2);border-radius:3px;overflow:hidden}
+.load-bar{height:100%;width:0;background:var(--sky);transition:width 2.6s cubic-bezier(.4,0,.2,1)}
+.hint{margin:12px 0 0;font-size:14px;color:#a3b9da;max-width:44ch}
+.start{height:58px;padding:0 52px;border:0;border-radius:999px;color:#fff;font-family:var(--display);
+  font-weight:700;font-size:18px;background:var(--blue);animation:appear .5s ease both;transition:background .2s,scale .15s}
+.start:hover{background:#4a84ff}
+.start:active{scale:.97}
 
 /* ---------- Logo ---------- */
-.gate-logo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center center;
-  user-select:none;pointer-events:none;opacity:0;
-  animation:logoReveal 2.2s cubic-bezier(.5,0,.2,1) .2s forwards,logoBreath 8s ease-in-out 2.4s infinite,logoGlow 2.6s ease-in-out 2.4s infinite}
-@keyframes logoReveal{from{opacity:0;clip-path:inset(100% 0 0 0);filter:blur(6px)}
-  to{opacity:.5;clip-path:inset(0 0 0 0);filter:blur(0)}}
-@keyframes logoBreath{0%,100%{scale:1}50%{scale:1.04}}
-@keyframes logoGlow{0%,100%{filter:drop-shadow(0 0 10px rgba(121,184,255,.15))}
-  50%{filter:drop-shadow(0 0 40px rgba(255,60,80,.55))}}
-.gate::after{content:"";position:absolute;inset:0;pointer-events:none;
-  background:linear-gradient(0deg,rgba(0,0,0,.85) 0%,rgba(0,0,0,.45) 35%,transparent 65%),linear-gradient(90deg,rgba(0,0,0,.5) 0%,transparent 55%)}
-.gate-inner{z-index:1}
 .brand-logo{width:52px;height:52px;object-fit:contain;flex:none}
 .top-right{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
 @keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 
 /* ---------- Dashboard ---------- */
-.dash{width:min(1120px,calc(100% - 40px));margin:0 auto;padding:28px 0 56px;animation:appear .7s ease both}
+.dash{width:min(1120px,calc(100% - 40px));margin:0 auto;padding:28px 0 56px;animation:appear .6s ease .4s both}
 .top{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;
   padding-bottom:22px;border-bottom:1px solid var(--line)}
 .brand h1{margin:0;font-family:var(--display);font-weight:800;font-size:28px;letter-spacing:-.03em}
@@ -132,11 +150,9 @@ footer{margin-top:34px;text-align:center;font-size:12px;color:var(--mute)}
 @media(max-width:760px){
   .risk{grid-template-columns:1fr}
   .risk-side{text-align:left}
-  .gate-logo{object-position:20% center}
   .row{grid-template-columns:1fr;gap:14px}
   .link{grid-template-columns:1fr}
   .link div+div{border-left:0;border-top:1px solid var(--line)}
-  .gate{align-items:flex-end;padding-bottom:12vh}
 }
 /* ---------- Menu navigasi ---------- */
 .menu{position:sticky;top:0;z-index:5;display:flex;gap:4px;padding:10px 0;border-bottom:1px solid var(--line);
@@ -205,8 +221,24 @@ footer{margin-top:34px;text-align:center;font-size:12px;color:var(--mute)}
   .top{position:relative}
   .brand-logo{position:absolute;top:0;right:0}
 }
+/* Layar tegak (HP/tablet): elang di atas, tulisan di bawah */
+@media(orientation:portrait){
+  .gate{align-items:flex-end;padding:0 clamp(24px,7vw,64px) max(36px,6vh)}
+  .scene{--w:min(290vw,150vh);--ex:44vw;--ey:27vh}
+  .gate::after{background:linear-gradient(0deg,var(--ink) 34%,transparent 66%)}
+  .gate-inner{width:100%}
+  .wordmark{font-size:min(23vw,12vh)}
+  .fullname{font-size:clamp(15px,2.6vw,22px)}
+  .tagline{font-size:clamp(14px,2.2vw,18px)}
+  .start{width:min(100%,380px)}
+}
+@media(orientation:portrait) and (max-height:620px){
+  .tagline{display:none}
+  .fullname{margin-top:12px}
+  .gate-action{margin-top:16px}
+}
 @media(prefers-reduced-motion:reduce){
-  *{animation-duration:.01ms!important;transition-duration:.01ms!important}
+  *,*::before,*::after{animation-delay:0s!important;animation-iteration-count:1!important;animation-duration:.01ms!important;transition-duration:.01ms!important}
 }
 </style>
 </head>
@@ -214,14 +246,21 @@ footer{margin-top:34px;text-align:center;font-size:12px;color:var(--mute)}
 
 <!-- Gerbang: loading lalu tombol Mulai -->
 <section class="gate" id="gate" aria-live="polite">
-  <img class="gate-logo" data-bg alt="" aria-hidden="true" width="160" height="160">
-  <svg id="contours" viewBox="0 0 1200 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg>
+  <div class="scene" aria-hidden="true">
+    <svg id="contours" viewBox="0 0 1600 893"></svg>
+    <img class="gate-logo" data-bg alt="">
+    <span class="wave"></span>
+    <span class="eye"></span>
+  </div>
   <div class="gate-inner">
     <h1 class="wordmark">ELANG</h1>
     <p class="fullname">Early Landslide Alert &amp; Networked Gadget</p>
-    <div class="load" id="load"><div class="load-bar" id="loadBar"></div></div>
+    <p class="tagline">Memantau pergeseran, getaran, dan kelembapan tanah untuk mengenali tanda longsor lebih awal.</p>
+    <div class="gate-action">
+      <div class="load" id="load"><div class="load-bar" id="loadBar"></div></div>
+      <button class="start" id="startBtn" type="button" hidden>Mulai</button>
+    </div>
     <p class="hint" id="hint">Menyiapkan sistem…</p>
-    <button class="start" id="startBtn" type="button" hidden>Mulai</button>
   </div>
 </section>
 
@@ -430,18 +469,18 @@ let charts = null;
 let pollTimer = null;
 let isLoadingData = false;
 
-/* ---------- Kontur tanah (latar gerbang) ---------- */
+/* ---------- Kontur tanah: melingkar dari mata elang ---------- */
 (function drawContours(){
-  const svg = $("contours"), cx = 820, cy = 400;
+  const svg = $("contours"), cx = 417, cy = 309;
   let html = "";
-  for (let k = 0; k < 15; k++){
-    const r = 50 + k * 34, pts = [];
+  for (let k = 0; k < 13; k++){
+    const r = 235 + k * 58, pts = [];
     for (let i = 0; i <= 90; i++){
       const a = i / 90 * Math.PI * 2;
       const rr = r * (1 + .16*Math.sin(3*a + k*.4) + .09*Math.sin(5*a - k*.3));
       pts.push((cx + rr*1.4*Math.cos(a)).toFixed(1) + "," + (cy + rr*.85*Math.sin(a)).toFixed(1));
     }
-    html += `<path pathLength="1" d="M${pts.join("L")}Z" style="animation-delay:${k*110}ms;opacity:${(.75 - k*.04).toFixed(2)}"/>`;
+    html += `<path pathLength="1" d="M${pts.join("L")}Z" style="animation-delay:${k*110}ms;opacity:${(.42 - k*.025).toFixed(2)}"/>`;
   }
   svg.innerHTML = html;
 })();
@@ -450,9 +489,8 @@ let isLoadingData = false;
 requestAnimationFrame(() => requestAnimationFrame(() => { $("loadBar").style.width = "100%"; }));
 setTimeout(() => {
   $("load").hidden = true;
-  $("hint").textContent = "Data dari ESP32 baru ditampilkan setelah Anda menekan Mulai.";
+  $("hint").textContent = "Tekan Mulai untuk melihat data sensor.";
   $("startBtn").hidden = false;
-  $("startBtn").focus({preventScroll:true});
 }, 3000);
 
 $("startBtn").addEventListener("click", startMonitoring);
